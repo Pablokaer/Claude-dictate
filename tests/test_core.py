@@ -1,6 +1,6 @@
 import json
 import subprocess
-
+import sys
 import types
 
 import numpy as np
@@ -14,7 +14,8 @@ from claude_dictate.recorder import resample
 # ---------- config ----------
 def test_defaults_without_file(tmp_path):
     cfg = config_mod.load_config(tmp_path / "missing.json")
-    assert cfg["hotkey_toggle"] == "ctrl+space"
+    # Ctrl+Space switches the input source on macOS, so the Mac default is Option+Space
+    assert cfg["hotkey_toggle"] == ("alt+space" if sys.platform == "darwin" else "ctrl+space")
     assert cfg["mode"] == "clean"
     assert "voice" in cfg["modes"]
 
