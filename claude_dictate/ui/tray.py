@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 
 from ..hotkeys import pretty
 from ..shortcuts import make_icon_image
@@ -84,6 +85,9 @@ class Tray:
     def stop(self) -> None:
         if self.icon is not None:
             try:
+                if sys.platform == "darwin":  # stop() would also stop the shared Cocoa app Tk runs in
+                    self.icon.visible = False
+                    return
                 self.icon.stop()
             except Exception:  # noqa: BLE001
                 pass

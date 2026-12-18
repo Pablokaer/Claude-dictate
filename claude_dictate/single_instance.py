@@ -108,6 +108,10 @@ def replace_older_instance(version: str, info_path: Path, wait: float = 8.0) -> 
 
 def kill_other_instances() -> int:
     """End every other Claude Dictate process (frozen or old version). Returns how many were found."""
+    if sys.platform == "darwin":
+        from .macos import kill_other_instances as mac_kill
+
+        return mac_kill()
     if sys.platform != "win32":
         return 0
     keep = {os.getpid(), os.getppid()}

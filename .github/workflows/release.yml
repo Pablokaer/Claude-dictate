@@ -1,27 +1,113 @@
 name: Release
 
-# Push a tag like v2.0.1 to build the installer and attach it to a GitHub Release.
+# Push a tag like v2.3.0 to build, test and publish the Windows installer and the Mac apps as one
+# GitHub Release. "Run workflow" (Actions > Release) does a dry run: everything except publishing.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  windows:
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Version
+        id: v
+        shell: bash
+        run: |
+          version=$(python -c "import claude_dictate; print(claude_dictate.__version__)")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/* && "${GITHUB_REF_NAME#v}" != "$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the app version $version"; exit 1
+          fi
       - name: Install NSIS
         run: choco install nsis -y --no-progress
-      - name: Build installer
+      - name: Build the installer
         working-directory: installer
+        run: '& "C:\Program Files (x86)\NSIS\makensis.exe" /WX "/DVERSION=${{ steps.v.outputs.version }}" setup.nsi'
+      - name: Install it silently and self-test the installed app
         shell: pwsh
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
-          & "C:\Program Files (x86)\NSIS\makensis.exe" /WX "/DVERSION=$version" setup.nsi
-      - uses: softprops/action-gh-release@v2
+          $wav = Resolve-Path tests\data\hello.wav
+          Start-Process -FilePath "installer\Claude Dictate Setup.exe" -ArgumentList "/S" -Wait
+          $py = "$env:LOCALAPPDATA\Programs\Claude Dictate\.venv\Scripts\python.exe"
+          if (-not (Test-Path $py)) { throw "Setup did not create $py" }
+          Set-Location $env:TEMP   # so the installed copy is imported, not this checkout
+          & $py -m claude_dictate --self-test $wav
+          if ($LASTEXITCODE -ne 0) { throw "self-test failed" }
+      - name: Name the file
+        shell: bash
+        run: cp "installer/Claude Dictate Setup.exe" "Claude-Dictate-Setup-${{ steps.v.outputs.version }}-Windows.exe"
+      - uses: actions/upload-artifact@v4
         with:
-          files: installer/Claude Dictate Setup.exe
-          generate_release_notes: true
+          name: release-windows
+          path: Claude-Dictate-Setup-*-Windows.exe
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15         # Apple silicon
+          - runner: macos-15-intel   # Intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the app and the DMG
+        run: bash packaging/macos/build.sh
+      - name: Self-test the packaged app (incl. transcribing a sample)
+        run: |
+          cd /tmp
+          "$GITHUB_WORKSPACE/dist/macos/Claude Dictate.app/Contents/MacOS/Claude Dictate" \
+            --self-test "$GITHUB_WORKSPACE/tests/data/hello.wav"
+      - name: Self-test the copy inside the DMG
+        run: |
+          dmg=$(ls dist/Claude-Dictate-*.dmg)
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/cd-dmg "$dmg"
+          "/tmp/cd-dmg/Claude Dictate.app/Contents/MacOS/Claude Dictate" --self-test --no-gui
+          codesign --verify --deep --strict "/tmp/cd-dmg/Claude Dictate.app"
+          hdiutil detach /tmp/cd-dmg
+      - name: Start the app, check it runs, quit it
+        run: bash packaging/macos/smoke_gui.sh dist/smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.runner }}
+          path: dist/Claude-Dictate-*.dmg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-${{ matrix.runner }}
+          path: dist/smoke
+          if-no-files-found: ignore
+
+  publish:
+    needs: [windows, macos]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: assets
+          merge-multiple: true
+      - name: Release notes
+        run: python3 tools/release_notes.py "$GITHUB_REF_NAME" > notes.md && cat notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la assets
+          gh release create "$GITHUB_REF_NAME" assets/* --title "Claude Dictate ${GITHUB_REF_NAME#v}" --notes-file notes.md

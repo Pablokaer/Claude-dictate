@@ -8,9 +8,10 @@ import time
 import tkinter as tk
 
 from ..engine import PROCESSING, RECORDING
-from .theme import ui_font_family
+from .theme import font_size, ui_font_family
 
-KEY = "#010203"  # transparent colour for the rounded corners
+# transparent colour for the rounded corners (macOS has a real transparent background)
+KEY = "systemTransparent" if sys.platform == "darwin" else "#010203"
 W, H = 330, 58
 
 
@@ -35,24 +36,44 @@ class Overlay:
 
         self.win = tk.Toplevel(root)
         self.win.withdraw()
-        self.win.overrideredirect(True)
+        if not self._mac_style():
+            self.win.overrideredirect(True)
         self.win.attributes("-topmost", True)
         if sys.platform == "win32":
             self.win.attributes("-transparentcolor", KEY)
+        elif sys.platform == "darwin":
+            try:
+                self.win.attributes("-transparent", True)
+            except tk.TclError:
+                pass
         self.win.configure(background=KEY)
         self.canvas = tk.Canvas(self.win, width=W, height=H, background=KEY, highlightthickness=0, borderwidth=0)
         self.canvas.pack()
         self.canvas.bind("<Button-1>", lambda e: engine.toggle())
         self.canvas.bind("<Button-3>", lambda e: engine.cancel())
+        if sys.platform == "darwin":  # right click is Button-2 on macOS Tk
+            self.canvas.bind("<Button-2>", lambda e: engine.cancel())
+            self.canvas.bind("<Control-Button-1>", lambda e: engine.cancel())
         fam = ui_font_family()
-        self.font_main = (fam, 11, "bold")
-        self.font_sub = (fam, 9)
+        self.font_main = (fam, font_size(11), "bold")
+        self.font_sub = (fam, font_size(9))
 
         self.win.geometry(f"{W}x{H}+-2000+-2000")
         self.win.attributes("-alpha", 0.0)
         self.win.deiconify()
         self.win.update_idletasks()
         self._no_activate()
+
+    def _mac_style(self) -> bool:
+        """macOS: a floating 'help' window that never activates the app, so clicks and showing it
+        don't take focus from the app you're dictating into. Must be set before it is mapped."""
+        if sys.platform != "darwin":
+            return False
+        try:
+            self.win.tk.call("::tk::unsupported::MacWindowStyle", "style", self.win._w, "help", "noActivates")
+            return True
+        except tk.TclError:
+            return False
 
     def _no_activate(self) -> None:
         """WS_EX_NOACTIVATE + TOOLWINDOW: clicks don't steal focus from the app you're dictating into."""
@@ -146,4 +167,4 @@ class Overlay:
             c.create_text(46, 39, text=self.label, anchor="w", fill="#a0a0ac", font=self.font_sub)
         if self.state == RECORDING:
             c.create_text(W - 22, 52, text="click = stop · right-click = cancel", anchor="e",
-                          fill="#5d5d68", font=(self.font_sub[0], 7))
+                          fill="#5d5d68", font=(self.font_sub[0], font_size(7)))

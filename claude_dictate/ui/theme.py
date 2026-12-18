@@ -7,6 +7,8 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 
+from ..osinfo import mono_font
+
 PALETTES = {
     "dark": dict(bg="#16161a", side="#0f0f12", card="#1f1f25", border="#2d2d35", text="#ececf1",
                  muted="#9a9aa8", accent="#d97757", accent_hi="#e8896a", accent_text="#ffffff",
@@ -18,7 +20,17 @@ PALETTES = {
 
 
 def ui_font_family() -> str:
-    return "Segoe UI" if sys.platform == "win32" else "DejaVu Sans"
+    if sys.platform == "win32":
+        return "Segoe UI"
+    return "Helvetica Neue" if sys.platform == "darwin" else "DejaVu Sans"
+
+
+# Tk on macOS draws 1 pt as 1 screen point (Windows: 96/72 px), so sizes need a bump there.
+FONT_SCALE = 1.3 if sys.platform == "darwin" else 1.0
+
+
+def font_size(points: int) -> int:
+    return max(1, round(points * FONT_SCALE))
 
 
 def apply_theme(root: tk.Misc, name: str = "dark") -> dict[str, str]:
@@ -26,7 +38,7 @@ def apply_theme(root: tk.Misc, name: str = "dark") -> dict[str, str]:
     fam = ui_font_family()
     for fname in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkHeadingFont"):
         try:
-            tkfont.nametofont(fname).configure(family=fam, size=10)
+            tkfont.nametofont(fname).configure(family=fam, size=font_size(10))
         except tk.TclError:
             pass
 
@@ -35,25 +47,25 @@ def apply_theme(root: tk.Misc, name: str = "dark") -> dict[str, str]:
     base = dict(background=p["bg"], foreground=p["text"], bordercolor=p["border"], lightcolor=p["bg"],
                 darkcolor=p["bg"], troughcolor=p["input"], fieldbackground=p["input"],
                 selectbackground=p["accent"], selectforeground=p["accent_text"], insertcolor=p["text"],
-                focuscolor=p["accent"], font=(fam, 10))
+                focuscolor=p["accent"], font=(fam, font_size(10)))
     s.configure(".", **base)
     s.configure("TFrame", background=p["bg"])
     s.configure("Side.TFrame", background=p["side"])
     s.configure("Card.TFrame", background=p["card"], bordercolor=p["border"], relief="solid", borderwidth=0)
     s.configure("TLabel", background=p["bg"], foreground=p["text"])
-    s.configure("Title.TLabel", font=(fam, 18, "bold"))
-    s.configure("Section.TLabel", font=(fam, 11, "bold"))
-    s.configure("Muted.TLabel", foreground=p["muted"], font=(fam, 9))
+    s.configure("Title.TLabel", font=(fam, font_size(18), "bold"))
+    s.configure("Section.TLabel", font=(fam, font_size(11), "bold"))
+    s.configure("Muted.TLabel", foreground=p["muted"], font=(fam, font_size(9)))
     s.configure("Card.TLabel", background=p["card"])
-    s.configure("CardMuted.TLabel", background=p["card"], foreground=p["muted"], font=(fam, 9))
-    s.configure("CardBold.TLabel", background=p["card"], font=(fam, 10, "bold"))
-    s.configure("Brand.TLabel", background=p["side"], foreground=p["text"], font=(fam, 12, "bold"))
-    s.configure("SideMuted.TLabel", background=p["side"], foreground=p["muted"], font=(fam, 9))
-    s.configure("Status.TLabel", foreground=p["muted"], font=(fam, 9))
+    s.configure("CardMuted.TLabel", background=p["card"], foreground=p["muted"], font=(fam, font_size(9)))
+    s.configure("CardBold.TLabel", background=p["card"], font=(fam, font_size(10), "bold"))
+    s.configure("Brand.TLabel", background=p["side"], foreground=p["text"], font=(fam, font_size(12), "bold"))
+    s.configure("SideMuted.TLabel", background=p["side"], foreground=p["muted"], font=(fam, font_size(9)))
+    s.configure("Status.TLabel", foreground=p["muted"], font=(fam, font_size(9)))
     s.configure("Ok.TLabel", background=p["card"], foreground=p["ok"])
     s.configure("Err.TLabel", background=p["card"], foreground=p["danger"])
     s.configure("Key.TLabel", background=p["key"], foreground=p["text"], padding=(10, 5),
-                font=("Consolas" if sys.platform == "win32" else "DejaVu Sans Mono", 10, "bold"))
+                font=(mono_font(), font_size(10), "bold"))
 
     s.configure("TButton", background=p["accent"], foreground=p["accent_text"], bordercolor=p["accent"],
                 lightcolor=p["accent"], darkcolor=p["accent"], padding=(12, 5), relief="flat")
@@ -70,7 +82,7 @@ def apply_theme(root: tk.Misc, name: str = "dark") -> dict[str, str]:
 
     s.layout("Nav.TRadiobutton", [("Radiobutton.padding", {"sticky": "nswe", "children": [
         ("Radiobutton.label", {"sticky": "w"})]})])
-    s.configure("Nav.TRadiobutton", background=p["side"], foreground=p["muted"], padding=(18, 9), font=(fam, 10))
+    s.configure("Nav.TRadiobutton", background=p["side"], foreground=p["muted"], padding=(18, 9), font=(fam, font_size(10)))
     s.map("Nav.TRadiobutton", background=[("selected", p["card"]), ("active", p["bg"])],
           foreground=[("selected", p["text"]), ("active", p["text"])])
 
@@ -93,13 +105,13 @@ def apply_theme(root: tk.Misc, name: str = "dark") -> dict[str, str]:
     root.option_add("*TCombobox*Listbox.foreground", p["text"])
     root.option_add("*TCombobox*Listbox.selectBackground", p["accent"])
     root.option_add("*TCombobox*Listbox.selectForeground", p["accent_text"])
-    root.option_add("*TCombobox*Listbox.font", (fam, 10))
+    root.option_add("*TCombobox*Listbox.font", (fam, font_size(10)))
 
     s.configure("Treeview", background=p["card"], fieldbackground=p["card"], foreground=p["text"],
                 bordercolor=p["border"], rowheight=26)
     s.map("Treeview", background=[("selected", p["select"])], foreground=[("selected", p["text"])])
     s.configure("Treeview.Heading", background=p["bg"], foreground=p["muted"], bordercolor=p["border"],
-                relief="flat", font=(fam, 9, "bold"))
+                relief="flat", font=(fam, font_size(9), "bold"))
     s.map("Treeview.Heading", background=[("active", p["input"])])
     s.configure("Vertical.TScrollbar", background=p["border"], troughcolor=p["bg"], bordercolor=p["bg"],
                 arrowcolor=p["muted"], lightcolor=p["border"], darkcolor=p["border"])
@@ -113,7 +125,7 @@ def apply_theme(root: tk.Misc, name: str = "dark") -> dict[str, str]:
 def style_text(widget: tk.Text | tk.Listbox, p: dict[str, str], card: bool = False) -> None:
     opts = dict(background=p["input"], foreground=p["text"], highlightthickness=1,
                 highlightbackground=p["border"], highlightcolor=p["accent"], relief="flat",
-                selectbackground=p["accent"], selectforeground=p["accent_text"], font=(ui_font_family(), 10))
+                selectbackground=p["accent"], selectforeground=p["accent_text"], font=(ui_font_family(), font_size(10)))
     if isinstance(widget, tk.Text):
         opts.update(insertbackground=p["text"], padx=8, pady=6, wrap="word")
     else:

@@ -20,6 +20,8 @@ def data_dir() -> Path:
         d = Path(env)
     elif sys.platform == "win32":
         d = Path(os.environ.get("APPDATA", Path.home())) / "ClaudeDictate"
+    elif sys.platform == "darwin":
+        d = Path.home() / "Library" / "Application Support" / "ClaudeDictate"
     else:
         d = Path.home() / ".claude-dictate"
     d.mkdir(parents=True, exist_ok=True)
@@ -116,14 +118,15 @@ DEFAULT_MODES: dict[str, dict[str, Any]] = {
         "Message",
         "Turn the transcript into a clear, friendly chat message. Fix grammar and punctuation, remove "
         "fillers, split into short paragraphs if long. Keep it casual and concise. Keep the speaker's language.",
-        auto_apps=["slack.exe", "teams.exe", "ms-teams.exe", "whatsapp.exe", "discord.exe", "telegram.exe"],
+        auto_apps=["slack.exe", "teams.exe", "ms-teams.exe", "whatsapp.exe", "discord.exe", "telegram.exe",
+                   "slack", "microsoft teams", "msteams", "whatsapp", "discord", "telegram", "messages"],
     ),
     "email": _mode(
         "Email",
         "Format the transcript as a professional email body: greeting, well-structured paragraphs and "
         "a closing. Fix grammar, remove fillers, keep every point the speaker made. Do not invent names, "
         "dates or facts; use a generic greeting if no name was spoken. Keep the speaker's language.",
-        auto_apps=["outlook.exe", "olk.exe", "thunderbird.exe"],
+        auto_apps=["outlook.exe", "olk.exe", "thunderbird.exe", "microsoft outlook", "mail", "thunderbird"],
     ),
     "edit": _mode(
         "Edit selection (voice command)",
@@ -214,6 +217,11 @@ DEFAULTS: dict[str, Any] = {
 
     "modes": DEFAULT_MODES,
 }
+
+# macOS: Ctrl+Space / Ctrl+Option+Space switch the keyboard input source there, so use Option.
+MAC_HOTKEYS = {"hotkey_toggle": "alt+space", "hotkey_cycle_mode": "alt+shift+space"}
+if sys.platform == "darwin":
+    DEFAULTS.update(MAC_HOTKEYS)
 
 
 def _merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:

@@ -194,10 +194,19 @@ def desktop_link() -> Path:
 
 
 def is_launch_at_startup() -> bool:
+    if sys.platform == "darwin":
+        from .macos import is_launch_at_login
+
+        return is_launch_at_login()
     return startup_link().exists()
 
 
 def set_launch_at_startup(enabled: bool) -> None:
+    if sys.platform == "darwin":  # a LaunchAgent in ~/Library/LaunchAgents
+        from .macos import set_launch_at_login
+
+        set_launch_at_login(enabled, None if getattr(sys, "frozen", False) else str(PROJECT_DIR))
+        return
     link = startup_link()
     if enabled:
         create_shortcut(link, arguments="-m claude_dictate --background")  # quiet start at sign-in

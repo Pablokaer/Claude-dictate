@@ -1,8 +1,10 @@
-"""Global hotkeys via the `keyboard` library, with pause/resume for hotkey capture in Settings."""
+"""Global hotkeys (the `keyboard` library on Windows, a Quartz event tap on macOS), with
+pause/resume for hotkey capture in Settings."""
 
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 from typing import Callable
 
@@ -13,10 +15,15 @@ def normalize(hotkey: str | None) -> str:
     return "+".join(p.strip().lower() for p in (hotkey or "").split("+") if p.strip())
 
 
+MAC_NAMES = {"alt": "Option", "right alt": "Right Option", "cmd": "Cmd", "windows": "Cmd",
+             "right cmd": "Right Cmd", "ctrl": "Control", "right ctrl": "Right Control"}
+
+
 def pretty(hotkey: str | None) -> str:
     if not hotkey:
         return "(none)"
-    return " + ".join(p.capitalize() if len(p) > 1 else p.upper() for p in normalize(hotkey).split("+"))
+    names = MAC_NAMES if sys.platform == "darwin" else {}
+    return " + ".join(names.get(p) or (p.capitalize() if len(p) > 1 else p.upper()) for p in normalize(hotkey).split("+"))
 
 
 class HotkeyManager:
@@ -32,9 +39,9 @@ class HotkeyManager:
     @property
     def kb(self):
         if self._kb is None:
-            import keyboard
+            from .keys import backend
 
-            self._kb = keyboard
+            self._kb = backend()
         return self._kb
 
     def set_bindings(self, bindings: dict[str, tuple[str, Callable, bool]]) -> dict[str, str]:

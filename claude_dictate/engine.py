@@ -35,7 +35,14 @@ LOADING, IDLE, RECORDING, PROCESSING = "loading", "idle", "recording", "processi
 
 
 def beep(kind: str, enabled: bool = True) -> None:
-    if not enabled or sys.platform != "win32":
+    if not enabled:
+        return
+    if sys.platform == "darwin":
+        from .macos import play_sound
+
+        play_sound(kind)
+        return
+    if sys.platform != "win32":
         return
     import winsound
 
@@ -291,6 +298,8 @@ class Engine:
         mode = self._pick_mode(mode_key, app)
         spec = self.mode_spec(mode)
         session: dict[str, Any] = {"app": app, "title": title, "mode": mode, "clipboard": ""}
+        focus_token = getattr(self.ctx, "focus_token", None)
+        session["target"] = focus_token() if focus_token else None
         if spec["use_claude"] and spec["context"].get("clipboard"):
             session["clipboard"] = self.ctx.read_clipboard()
         try:
@@ -518,6 +527,9 @@ class Engine:
                 final += " "
             self._set_state(PROCESSING, "Pasting")
             t_paste = time.time()
+            refocus = getattr(self.ctx, "refocus", None)
+            if refocus and session.get("target"):
+                refocus(session["target"])
             self.inserter(final, self.cfg["output_method"], self.cfg["restore_clipboard"], bool(spec.get("press_enter")))
             timing["paste"] = time.time() - t_paste
             self.last_text = final

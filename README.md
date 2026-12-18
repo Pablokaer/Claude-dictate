@@ -1,6 +1,6 @@
 # Claude Dictate
 
-Voice dictation for any Windows app, modeled on [superwhisper](https://superwhisper.com). Press **Ctrl+Space**, speak, and press **Ctrl+Space** again. Your words are transcribed on your PC, polished by Claude with your Claude subscription, and pasted wherever your cursor is.
+Voice dictation for any app on Windows and macOS, modeled on [superwhisper](https://superwhisper.com). Press **Ctrl+Space** (Mac: **Option+Space**), speak, and press it again. Your words are transcribed on your computer, polished by Claude with your Claude subscription, and pasted wherever your cursor is.
 
 ```
 shortcut ─► record ─► shortcut ─► Whisper (local) ─► Claude (your Pro/Max plan) ─► pasted at the cursor
@@ -14,7 +14,19 @@ shortcut ─► record ─► shortcut ─► Whisper (local) ─► Claude (you
 
 ## Install
 
-Download **Claude Dictate Setup.exe** from the [Releases](../../releases) page, double-click it and follow the steps. Setup:
+Download the file for your computer from the [latest release](../../releases/latest):
+
+| Your computer | File |
+|---|---|
+| Windows 10 / 11 | `Claude-Dictate-Setup-<version>-Windows.exe` |
+| Mac with Apple silicon (M1 or later), macOS 14+ | `Claude-Dictate-<version>-macOS-Apple-Silicon.dmg` |
+| Mac with an Intel processor, macOS 13+ | `Claude-Dictate-<version>-macOS-Intel.dmg` |
+
+Either way you also need [Claude Code](https://claude.com/claude-code), logged in once with your Claude Pro/Max account (run `claude` in a terminal). Without it, dictation still works and pastes the plain transcript.
+
+### Windows
+
+Double-click the Setup file and follow the steps. Setup:
 
 - installs to `%LOCALAPPDATA%\Programs\Claude Dictate` for your user (no administrator rights needed)
 - uses your Python 3.10–3.13, or downloads and installs Python 3.12 if you don't have one
@@ -26,6 +38,14 @@ Download **Claude Dictate Setup.exe** from the [Releases](../../releases) page, 
 Windows may show "Windows protected your PC" because the installer isn't code-signed. Click **More info → Run anyway**.
 
 Click the icon to open Claude Dictate. It lives in the tray (microphone icon, bottom right), and clicking the icon again opens its window.
+
+### macOS (beta)
+
+1. Open the DMG and drag **Claude Dictate** to **Applications**.
+2. Open it. The app isn't notarized by Apple (that needs a paid developer account), so the first time macOS refuses: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. Or, in Terminal: `xattr -dr com.apple.quarantine "/Applications/Claude Dictate.app"`.
+3. Allow it in **System Settings → Privacy & Security → Accessibility** (for the shortcut and pasting) and allow the **Microphone** when asked. Settings → General shows whether both are on.
+
+It lives in the menu bar (no Dock icon). Open it again from Applications or Launchpad to show its window. The default shortcut is **Option+Space** because macOS uses Ctrl+Space to switch keyboard languages. Whisper runs on the CPU (CTranslate2 has no Apple GPU support); on Apple silicon the default Small model takes about a second for a short sentence. After installing a new version, turn its Accessibility switch off and on again (macOS ties the permission to each build).
 
 ## The Settings window
 
@@ -60,12 +80,12 @@ To measure it on your PC, open Settings → Models → Speed → **Run speed tes
 
 ## Default shortcuts
 
-| Shortcut | Action |
-|---|---|
-| **Ctrl+Space** | Start / stop and paste |
-| **Esc** (while recording) | Cancel |
-| **Ctrl+Alt+Space** | Next mode |
-| **Ctrl+Alt+V** | Paste the last dictation again |
+| Windows | Mac | Action |
+|---|---|---|
+| **Ctrl+Space** | **Option+Space** | Start / stop and paste |
+| **Esc** (while recording) | **Esc** | Cancel |
+| **Ctrl+Alt+Space** | **Option+Shift+Space** | Next mode |
+| **Ctrl+Alt+V** | **Control+Option+V** | Paste the last dictation again |
 
 While recording, you can also click the floating indicator to stop, or right-click it to cancel. It never takes focus away from the app you're typing in.
 
@@ -90,7 +110,7 @@ If Claude fails (offline, limit reached), dictation still pastes the raw transcr
 
 ## Where things are stored
 
-`%APPDATA%\ClaudeDictate\`: `config.json` (all settings), `history.db`, `recordings\` (only with "Keep audio"), and `claude_dictate.log`. A v1 `config.json` in the app folder is imported automatically on first start.
+Windows: `%APPDATA%\ClaudeDictate\`. Mac: `~/Library/Application Support/ClaudeDictate/`. Inside: `config.json` (all settings), `history.db`, `recordings` (only with "Keep audio"), and `claude_dictate.log`. A v1 `config.json` in the app folder is imported automatically on first start.
 
 ## Troubleshooting
 
@@ -99,6 +119,9 @@ If Claude fails (offline, limit reached), dictation still pastes the raw transcr
 - **A shortcut conflicts with another app**: Shortcuts → Change. Saving warns you about duplicates, and the Shortcuts page lists any shortcut Windows refused.
 - **"Claude CLI exited with 1 … not logged in"**: run `claude` in a terminal and log in, then Models → *Check Claude login*.
 - **Slow**: use Whisper `base`/`small` on CPU, `large-v3-turbo` on GPU, and Claude `haiku`.
+- **Mac: the shortcut does nothing**: allow Claude Dictate under System Settings → Privacy & Security → Accessibility (after an update, switch it off and on). Settings → General shows the status.
+- **Mac: "Claude Code CLI not found"**: install it with `curl -fsSL https://claude.ai/install.sh | bash`, run `claude` once to log in, and restart Claude Dictate. It also looks in Homebrew and your shell's PATH.
+- **Check an install**: `--self-test` (below) lists every part and whether it loads.
 - Logs: About → Log file.
 
 ## Command line
@@ -112,11 +135,14 @@ If Claude fails (offline, limit reached), dictation still pastes the raw transcr
 .venv\Scripts\python -m claude_dictate --list-devices
 .venv\Scripts\python -m claude_dictate --benchmark            Claude step: before vs now
 .venv\Scripts\python -m claude_dictate --benchmark-audio F    Whisper: whole file vs live chunks
+.venv\Scripts\python -m claude_dictate --self-test [WAV]       check the install (and transcribe a file)
 ```
+
+On a Mac the packaged app takes the same options: `"/Applications/Claude Dictate.app/Contents/MacOS/Claude Dictate" --self-test`.
 
 ## Development
 
-You need Windows and Python 3.10–3.13 (with Tkinter) to run the app. The tests also run on Linux.
+You need Windows or macOS and Python 3.10–3.13 (with Tkinter) to run the app. The tests also run on Linux.
 
 ```bat
 git clone https://github.com/Pablokaer/Claude-dictate.git
@@ -124,6 +150,8 @@ cd Claude-dictate
 install.bat          :: creates .venv, installs requirements, adds shortcuts, starts the app
 run-debug.bat        :: run with a console showing the log
 ```
+
+On a Mac: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python -m claude_dictate` (allow Terminal under Accessibility when running it this way).
 
 Tests and lint:
 
@@ -145,7 +173,13 @@ makensis setup.nsi                 :: -> "Claude Dictate Setup.exe"
 makensis /DVERSION=2.1.0 setup.nsi :: custom version
 ```
 
-GitHub Actions runs the tests and builds the installer on every push (`.github/workflows/ci.yml`). Pushing a tag such as `v2.0.1` publishes a GitHub Release with the installer attached (`release.yml`).
+### Building the Mac app
+
+On a Mac with Python 3.10–3.13 (python.org build, with Tkinter): `bash packaging/macos/build.sh`. It installs the requirements and PyInstaller, builds `dist/macos/Claude Dictate.app`, signs it ad hoc and makes `dist/Claude-Dictate-<version>-macOS-<Apple-Silicon|Intel>.dmg` for the Mac it runs on.
+
+### Releases
+
+GitHub Actions runs the tests on Windows, macOS and Linux on every push (`.github/workflows/ci.yml`). Pushing a tag such as `v2.3.0` (it must match `__version__`) runs `release.yml`: it builds the Windows installer, installs it silently and self-tests the installed app; builds the Mac app on Apple silicon and on Intel, self-tests it (including transcribing `tests/data/hello.wav`), starts it and quits it; then publishes one GitHub Release with all three files and the notes from `CHANGELOG.md`. *Actions → Release → Run workflow* does the same without publishing.
 
 ## Code layout
 
@@ -158,6 +192,9 @@ claude_dictate/
   transcriber.py       faster-whisper: auto model, offline-first loading, batched long audio, GPU→CPU fallback
   recorder.py          microphone into a growing 16 kHz buffer, level meter, silence tracking
   hotkeys.py           global shortcuts (toggle / hold / hybrid), capture for Settings
+  keys.py              keyboard backend: `keyboard` on Windows, mac_keys.py (Quartz event tap) on macOS
+  macos.py             Mac: permissions, front app, login item, sounds, PATH   osinfo.py  platform facts
+  selftest.py          --self-test (used by the release workflow on every build)
   context.py           active app, selected text, clipboard     paster.py  paste/type, background clipboard restore
   history.py           SQLite history with per-stage timings    config.py  defaults, modes, migrations
   vocab.py             vocabulary suggestions from history      benchmark.py  speed tests
@@ -165,7 +202,8 @@ claude_dictate/
   ui/                  app.py (Tk + tray), settings.py (window), pages/ (one module per page),
                        overlay.py, tray.py, theme.py, widgets.py
 installer/             NSIS script (setup.nsi), icon and wizard image
-tools/make_icons.py    renders the icons (cairo)
+packaging/macos/       PyInstaller spec, build.sh (app + DMG), GUI smoke test, .icns icon
+tools/make_icons.py    renders the icons (cairo)       tools/release_notes.py  text of a GitHub Release
 tests/                 pytest suite, incl. a fake `claude` CLI speaking stream-json
 docs/screenshots/      images used in this README
 ```

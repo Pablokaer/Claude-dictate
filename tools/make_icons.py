@@ -5,6 +5,7 @@ Writes to claude_dictate/assets/:
   icon-256.png, icon-32.png     window / sidebar icons
   tray-<state>.png              32 px tray icons for idle / recording / processing / loading
   ../../installer/wizard.bmp    side image of the Setup wizard
+  ../../packaging/macos/claude-dictate.icns   macOS app icon (16-1024 px, Big Sur grid)
 and copies the .ico to installer/ for the Setup program.
 """
 
@@ -120,6 +121,29 @@ def render(size: int, palette: str = "brand") -> Image.Image:
     return Image.open(buf).convert("RGBA")
 
 
+def mac_frame(size: int) -> Image.Image:
+    """macOS icon grid: the shape takes ~80% of the canvas, centred, with a soft shadow."""
+    from PIL import ImageFilter
+
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    inner = max(8, round(size * 824 / 1024))
+    art = render(inner)
+    off = (size - inner) // 2
+    if size >= 64:
+        shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        alpha = art.split()[-1].point(lambda a: a * 0.35)
+        shadow.paste((0, 0, 0, 255), (off, off + round(size * 0.012)), alpha)
+        canvas = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(size * 0.012)))
+    canvas.alpha_composite(art, (off, off))
+    return canvas
+
+
+def write_icns(path: Path) -> None:
+    frames = {s: mac_frame(s) for s in (16, 32, 64, 128, 256, 512, 1024)}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frames[1024].save(path, format="ICNS", append_images=[frames[s] for s in (16, 32, 64, 128, 256, 512)])
+
+
 def main() -> None:
     ASSETS.mkdir(parents=True, exist_ok=True)
     sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
@@ -137,6 +161,7 @@ def main() -> None:
     big = render(112)
     side.paste(big, (26, 92), big)
     side.save(ROOT / "installer" / "wizard.bmp")
+    write_icns(ROOT / "packaging" / "macos" / "claude-dictate.icns")
     print("Icons written to", ASSETS)
 
 

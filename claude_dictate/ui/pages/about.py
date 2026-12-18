@@ -5,12 +5,11 @@ from __future__ import annotations
 import copy
 import logging
 import os
-import subprocess
-import sys
 from tkinter import ttk
 
 from ... import __version__
 from ... import config as config_mod
+from ...osinfo import open_path
 from ...claude_formatter import claude_status
 from ...hotkeys import pretty
 from ...history import speed_summary
@@ -93,8 +92,5 @@ class AboutPage:
         path = str(path)
         if not os.path.exists(path):
             open(path, "a", encoding="utf-8").close()
-        if sys.platform == "win32":
-            os.startfile(path)  # type: ignore[attr-defined]
-        else:
-            subprocess.Popen(["xdg-open", path])
+        open_path(path)
 

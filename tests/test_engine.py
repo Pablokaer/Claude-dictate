@@ -444,3 +444,14 @@ def test_timings_are_recorded(make_engine):
     row = eng.history.last()
     assert row["claude_mode"] == "cold" and row["whisper_seconds"] is not None and row["paste_seconds"] is not None
     assert set(eng.last_timing) >= {"total", "whisper", "claude", "paste", "recorded"}
+
+
+def test_gives_focus_back_to_the_target_app_before_pasting(make_engine):
+    eng = make_engine(mode="clean")
+    calls = []
+    eng.ctx.focus_token = lambda: 4242
+    eng.ctx.refocus = lambda token: calls.append(("refocus", token, list(eng.pasted)))
+    press(eng)
+    press(eng)
+    assert wait_for(lambda: eng.pasted)
+    assert calls == [("refocus", 4242, [])]  # before the paste, with the app from when recording started

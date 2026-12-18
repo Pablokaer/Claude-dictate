@@ -39,10 +39,13 @@ class GuiApp:
         self.root = tk.Tk()
         self.root.withdraw()
         self.root.title("Claude Dictate")
-        try:
-            self.root.iconbitmap(default=str(icon_path()))
-        except Exception:  # noqa: BLE001
-            pass
+        if sys.platform == "darwin":
+            self._mac_setup()
+        else:
+            try:
+                self.root.iconbitmap(default=str(icon_path()))
+            except Exception:  # noqa: BLE001
+                pass
         try:  # crisp icon for the taskbar / Alt+Tab at any DPI
             self._icons = [tk.PhotoImage(file=str(asset(n))) for n in ("icon-256.png", "icon-32.png")]
             self.root.iconphoto(True, *self._icons)
@@ -65,6 +68,25 @@ class GuiApp:
                                          lambda: self.post("quit"), self.is_alive)
         except OSError:
             log.warning("Single-instance port busy")
+
+    def _mac_setup(self) -> None:
+        """Menu-bar app (no Dock icon, never takes focus on its own); clicking the app again in
+        Finder / Launchpad opens Settings, and Quit from the system goes through our own quit."""
+        from .. import macos
+
+        macos.make_accessory_app()
+        try:
+            self.root.createcommand("::tk::mac::ReopenApplication", lambda *_: self.post("show_settings", tab="general"))
+            self.root.createcommand("::tk::mac::Quit", lambda *_: self.post("quit"))
+        except tk.TclError:
+            pass
+
+    def _check_mac_permissions(self) -> None:
+        from .. import macos
+
+        if macos.accessibility_trusted(prompt=True) is False:
+            self.post("notify", message="Allow Claude Dictate in System Settings > Privacy & Security > "
+                                        "Accessibility, so its shortcut and pasting work.")
 
     def is_alive(self, timeout: float = 3.0) -> bool:
         """True if the Tk thread is still processing events (used when the icon is clicked again)."""
@@ -127,6 +149,10 @@ class GuiApp:
     def open_settings(self, tab: str = "general") -> None:
         from .settings import SettingsWindow
 
+        if sys.platform == "darwin":  # an accessory app has to bring itself forward
+            from ..macos import activate_self
+
+            activate_self()
         if self.settings is not None:
             try:
                 self.settings.show(tab)
@@ -176,6 +202,8 @@ class GuiApp:
         if sys.platform == "win32":
             threading.Thread(target=self._refresh_branding, daemon=True).start()
         self.tray.start()
+        if sys.platform == "darwin":
+            self.root.after(800, self._check_mac_permissions)
         self.engine.start()
         self.root.after(30, self._pump)
         if self.first_run:

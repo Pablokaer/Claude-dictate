@@ -107,19 +107,28 @@ def find_claude(configured: str | None = None) -> str:
         raise ClaudeError(f"claude_path not found: {configured}")
     home = os.path.expanduser("~")
     # Prefer the native executable: it can be killed cleanly on timeout, unlike an npm .cmd wrapper.
-    candidates = [
-        os.path.join(home, ".local", "bin", "claude.exe"),
-        shutil.which("claude.exe"),
-        shutil.which("claude"),
-        shutil.which("claude.cmd"),
-        os.path.join(os.environ.get("APPDATA", ""), "npm", "claude.cmd"),
-    ]
+    if sys.platform == "win32":
+        candidates = [
+            os.path.join(home, ".local", "bin", "claude.exe"),
+            shutil.which("claude.exe"),
+            shutil.which("claude"),
+            shutil.which("claude.cmd"),
+            os.path.join(os.environ.get("APPDATA", ""), "npm", "claude.cmd"),
+        ]
+    else:  # macOS / Linux: native installer, then Homebrew, then npm
+        candidates = [
+            os.path.join(home, ".local", "bin", "claude"),
+            os.path.join(home, ".claude", "local", "claude"),
+            shutil.which("claude"),
+            "/opt/homebrew/bin/claude",
+            "/usr/local/bin/claude",
+        ]
     for candidate in candidates:
         if candidate and os.path.exists(candidate):
             return candidate
     raise ClaudeError(
-        "Claude Code CLI not found. Install it and run `claude` once to log in with your "
-        "Claude account, or set claude_path in config.json."
+        "Claude Code CLI not found. Install it (https://claude.com/claude-code) and run `claude` once "
+        "to log in with your Claude account, or set its path in Settings > Models."
     )
 
 

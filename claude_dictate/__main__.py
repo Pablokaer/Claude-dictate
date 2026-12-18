@@ -50,7 +50,21 @@ def main() -> int:
     parser.add_argument("--test-mic", type=float, metavar="SECONDS", help="record N seconds and print the transcript")
     parser.add_argument("--benchmark", action="store_true", help="time the Claude step: before vs now (9 short requests)")
     parser.add_argument("--benchmark-audio", metavar="FILE", help="time Whisper on a recording: whole vs live chunks")
+    parser.add_argument("--self-test", nargs="?", const="", metavar="WAV",
+                        help="check this install; with a WAV file, also transcribe it")
+    parser.add_argument("--self-test-model", default="tiny", metavar="MODEL", help="Whisper model for --self-test")
+    parser.add_argument("--no-gui", action="store_true", help="with --self-test: skip the Tk window check")
     args = parser.parse_args()
+
+    if sys.platform == "darwin":  # opened from Finder: no Homebrew / ~/.local/bin in PATH
+        from .macos import fix_path
+
+        fix_path()
+
+    if args.self_test is not None:
+        from .selftest import run_self_test
+
+        return run_self_test(args.self_test or None, model=args.self_test_model, gui=not args.no_gui)
 
     if args.quit:
         from .single_instance import QUIT, kill_other_instances, notify_running_instance
@@ -71,6 +85,9 @@ def main() -> int:
         config_mod.save_config(cfg)
 
     if args.install_shortcuts:
+        if sys.platform != "win32":
+            print("Nothing to do here: on macOS, drag Claude Dictate to Applications.")
+            return 0
         from .shortcuts import install_shortcuts
 
         for path in install_shortcuts(desktop=not args.no_desktop):
@@ -144,6 +161,18 @@ def main() -> int:
 
 def _show_error(title: str, message: str) -> None:
     """A visible error even when started from the icon (pythonw has no console)."""
+    if sys.platform == "darwin":
+        try:
+            import subprocess
+
+            def q(s: str) -> str:
+                return s.replace("\\", "\\\\").replace('"', '\\"')
+
+            subprocess.run(["osascript", "-e", f'display alert "{q(title)}" message "{q(message)}" as critical'],
+                           timeout=600)
+            return
+        except Exception:  # noqa: BLE001
+            pass
     if sys.platform == "win32":
         try:
             import ctypes

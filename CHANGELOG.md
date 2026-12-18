@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.3.0 - macOS
+- **Mac version (beta)**: a menu-bar app for Apple silicon and Intel Macs, packaged as a DMG.
+  - Global shortcuts and pasting through a native Quartz event tap (no root or sudo needed);
+    Option+Space by default, since Ctrl+Space switches the keyboard language on macOS. Right Option and
+    other single keys work as push-to-talk.
+  - Pastes with Cmd+V into the app you were in, and gives focus back to it if needed.
+  - Active-app detection for automatic modes (Mail, Outlook, Slack, Teams, WhatsApp, Messages...).
+  - Asks for Accessibility; Settings > General shows the Accessibility status and links to the Microphone setting.
+  - Start at login (LaunchAgent), Mac sounds, larger type, a transparent recording indicator that never takes focus.
+  - Finds Claude Code in ~/.local/bin, Homebrew or your shell's PATH even when opened from Finder.
+- `--self-test [WAV]`: checks every part of an install and can transcribe a sample file.
+- Releases: one tag builds and tests the Windows installer (silent install + self-test) and the Mac apps
+  (self-test, transcription, start and quit), then publishes them together.
+- Fix: "Transcribe a file" failed with PyAV 19 (faster-whisper still passes an option PyAV removed); PyAV is
+  pinned below 19.
+- Settings: GUI tests now also run on Windows and macOS.
+
 ## 2.2.1
 - Starting the app after an update closes the older copy still running in the tray and starts the new one.
 - Faster start on Windows: with no copy running, the start-up check waited for a connection timeout, took

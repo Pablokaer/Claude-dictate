@@ -1,14 +1,18 @@
 [project]
 name = "claude-dictate"
-version = "2.2.1"
-description = "superwhisper-style voice dictation for Windows: local Whisper + Claude via your Claude subscription"
+version = "2.3.0"
+description = "superwhisper-style voice dictation for Windows and macOS: local Whisper + Claude via your Claude subscription"
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 dependencies = [
   "faster-whisper>=1.1",
+  "av>=11,<19",
   "sounddevice>=0.4.6",
   "numpy>=1.24",
-  "keyboard>=0.13.5",
+  "keyboard>=0.13.5; sys_platform != 'darwin'",
+  "pyobjc-framework-Quartz>=10; sys_platform == 'darwin'",
+  "pyobjc-framework-ApplicationServices>=10; sys_platform == 'darwin'",
+  "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",
   "pyperclip>=1.8",
   "pystray>=0.19",
   "Pillow>=10.0",

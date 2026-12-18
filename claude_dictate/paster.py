@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import logging
 import re
+import sys
 import threading
 import time
 
 log = logging.getLogger(__name__)
 
-MODIFIERS = ("ctrl", "shift", "alt", "windows")
+MODIFIERS = ("ctrl", "shift", "alt", "cmd") if sys.platform == "darwin" else ("ctrl", "shift", "alt", "windows")
 
 
 def wait_for_modifiers_release(keyboard, timeout: float = 2.0) -> None:
@@ -60,11 +61,14 @@ def _restore_later(previous: str, pasted: str, delay: float = RESTORE_DELAY) -> 
 
 
 def insert_text(text: str, method: str = "paste", restore_clipboard: bool = True, press_enter: bool = False) -> None:
-    import keyboard
     import pyperclip
+
+    from .keys import backend
+    from .osinfo import PASTE_KEYS
 
     if not text:
         return
+    keyboard = backend()
     wait_for_modifiers_release(keyboard)
 
     if method == "type":
@@ -78,7 +82,7 @@ def insert_text(text: str, method: str = "paste", restore_clipboard: bool = True
                 previous = None
         pyperclip.copy(text)
         time.sleep(0.03)
-        keyboard.send("ctrl+v")
+        keyboard.send(PASTE_KEYS)
         if restore_clipboard and previous is not None:
             _restore_later(previous, text)
     if press_enter:

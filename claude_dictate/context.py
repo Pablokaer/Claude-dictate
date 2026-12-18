@@ -1,4 +1,4 @@
-"""What the user is working in: foreground app, selected text, clipboard (Windows)."""
+"""What the user is working in: foreground app, selected text, clipboard (Windows and macOS)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,12 @@ log = logging.getLogger(__name__)
 
 
 def foreground_app() -> tuple[str, str]:
-    """Return (exe name, window title) of the focused window, lower-cased exe. ('', '') if unknown."""
+    """Return (exe name, window title) of the focused window, lower-cased exe. ('', '') if unknown.
+    On macOS: (app name, '') - window titles would need the Screen Recording permission."""
+    if sys.platform == "darwin":
+        from .macos import frontmost_app
+
+        return frontmost_app()[0], ""
     if sys.platform != "win32":
         return "", ""
     try:
@@ -57,6 +62,10 @@ def _exe_for_pid(pid: int, kernel32) -> str:
 
 def running_apps() -> list[str]:
     """Exe names of apps with visible windows (for the auto-activation picker)."""
+    if sys.platform == "darwin":
+        from .macos import running_apps as mac_apps
+
+        return mac_apps()
     if sys.platform != "win32":
         return []
     try:
@@ -93,12 +102,14 @@ def read_clipboard() -> str:
 
 
 def copy_selection(timeout: float = 0.5) -> str:
-    """Copy the current selection with Ctrl+C and return it, leaving the clipboard as it was."""
-    import keyboard
+    """Copy the current selection with Ctrl+C (Cmd+C) and return it, leaving the clipboard as it was."""
     import pyperclip
 
+    from .keys import backend
+    from .osinfo import COPY_KEYS
     from .paster import wait_for_modifiers_release
 
+    keyboard = backend()
     wait_for_modifiers_release(keyboard)
     try:
         previous = pyperclip.paste()
@@ -106,7 +117,7 @@ def copy_selection(timeout: float = 0.5) -> str:
         previous = None
     marker = f"__claude_dictate_{uuid.uuid4().hex}__"
     pyperclip.copy(marker)
-    keyboard.send("ctrl+c")
+    keyboard.send(COPY_KEYS)
     selected = ""
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -123,3 +134,23 @@ def copy_selection(timeout: float = 0.5) -> str:
     except Exception:  # noqa: BLE001
         pass
     return selected
+
+
+def focus_token():
+    """Something that identifies the app being dictated into (macOS: its pid), or None."""
+    if sys.platform == "darwin":
+        from .macos import frontmost_app
+
+        return frontmost_app()[1]
+    return None
+
+
+def refocus(token) -> None:
+    """Before pasting: if our own window took focus meanwhile, give it back to the target app."""
+    if sys.platform != "darwin" or not token:
+        return
+    from .macos import activate_pid, frontmost_app
+
+    _name, pid = frontmost_app()
+    if pid == os.getpid() and pid != token and activate_pid(token):
+        time.sleep(0.15)

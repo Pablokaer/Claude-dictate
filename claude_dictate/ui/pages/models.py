@@ -12,7 +12,9 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from ... import config as config_mod
+from ...osinfo import IS_MAC, mono_font
 from ...claude_formatter import claude_status, format_with_claude
+from ..theme import font_size
 from ..widgets import row, section
 from .common import _lang_choices
 
@@ -38,9 +40,13 @@ class ModelsPage:
         desc.pack(anchor="e")
         r = row(s, "Default language", "Setting your language is faster and more accurate than auto-detect.")
         self.combo(r, _lang_choices(False), self.cfg.get("language"), lambda v: self.cfg.__setitem__("language", v), width=26)
-        r = row(s, "Processor", "Auto uses your NVIDIA GPU when its libraries are installed, otherwise the CPU.")
-        self.combo(r, [("auto", "Auto"), ("cuda", "NVIDIA GPU (CUDA)"), ("cpu", "CPU")], self.cfg["whisper_device"],
-                   lambda v: self.cfg.__setitem__("whisper_device", v), width=22)
+        if IS_MAC:  # CTranslate2 has no Metal backend: Whisper runs on the CPU (fast on Apple silicon)
+            r = row(s, "Processor", "Whisper runs on the CPU on a Mac. Small is a good balance; Base is faster.")
+            ttk.Label(r, text="CPU", style="CardBold.TLabel").pack(side="left")
+        else:
+            r = row(s, "Processor", "Auto uses your NVIDIA GPU when its libraries are installed, otherwise the CPU.")
+            self.combo(r, [("auto", "Auto"), ("cuda", "NVIDIA GPU (CUDA)"), ("cpu", "CPU")], self.cfg["whisper_device"],
+                       lambda v: self.cfg.__setitem__("whisper_device", v), width=22)
         r = row(s, "Precision")
         self.combo(r, [(v, v) for v in ("auto", "int8", "int8_float16", "float16", "float32")],
                    self.cfg["whisper_compute_type"], lambda v: self.cfg.__setitem__("whisper_compute_type", v), width=14)
@@ -57,7 +63,8 @@ class ModelsPage:
         bar = ttk.Frame(s, style="Card.TFrame")
         bar.pack(fill="x", pady=(8, 0))
         ttk.Button(bar, text="Save and load model", command=self.save).pack(side="left")
-        ttk.Button(bar, text="Install GPU libraries", style="Ghost.TButton", command=self._install_gpu).pack(side="left", padx=8)
+        if not IS_MAC:
+            ttk.Button(bar, text="Install GPU libraries", style="Ghost.TButton", command=self._install_gpu).pack(side="left", padx=8)
 
         s = section(b, "Claude (uses your Claude Pro/Max subscription)",
                     "Claude Dictate runs the official Claude Code CLI with your claude.ai login, so formatting counts "
@@ -87,7 +94,7 @@ class ModelsPage:
         ttk.Label(bar2, text="  Compares the old and new Claude call on this PC (9 short requests, about 1 minute).",
                   style="CardMuted.TLabel").pack(side="left")
         self.speed_out = ttk.Label(s2, text="", style="Card.TLabel", justify="left",
-                                   font=("Consolas" if sys.platform == "win32" else "DejaVu Sans Mono", 9))
+                                   font=(mono_font(), font_size(9)))
         self.speed_out.pack(anchor="w", fill="x", pady=(8, 0))
 
         s = section(b, "Advanced")
@@ -119,7 +126,7 @@ class ModelsPage:
                  lambda exc: out(f"Speed test failed: {exc}"))
 
     def _browse_claude(self, var: tk.StringVar) -> None:
-        path = filedialog.askopenfilename(parent=self.win, title="Find claude.exe",
+        path = filedialog.askopenfilename(parent=self.win, title="Find claude" if IS_MAC else "Find claude.exe",
                                           filetypes=[("Claude CLI", "claude.exe claude.cmd claude"), ("All files", "*.*")])
         if path:
             var.set(path)

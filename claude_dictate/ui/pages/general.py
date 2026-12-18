@@ -8,6 +8,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from ... import shortcuts
+from ...osinfo import IS_MAC, PRIMARY_LABEL
 from ..widgets import HotkeyField, row, section
 from .common import BEHAVIORS, GLOBAL_HOTKEYS
 
@@ -29,30 +30,48 @@ class GeneralPage:
 
         s = section(b, "Feedback")
         self.check(s, "sounds", "Play sounds when recording starts, stops and finishes")
-        self.check(s, "notifications", "Show Windows notifications (mode changes, errors)")
+        self.check(s, "notifications", "Show notifications (mode changes, errors)")
         r = row(s, "Theme", "Applied after saving.")
         self.combo(r, [("dark", "Dark"), ("light", "Light")], self.cfg["theme"],
                    lambda v: self.cfg.__setitem__("theme", v), width=12)
 
         s = section(b, "Pasting", "How the text gets into the app you're using.")
         r = row(s, "Insert method", "Paste is instant. Type simulates keystrokes for fields that block pasting.")
-        self.combo(r, [("paste", "Paste (clipboard + Ctrl+V)"), ("type", "Type it out")],
+        self.combo(r, [("paste", f"Paste (clipboard + {PRIMARY_LABEL}+V)"), ("type", "Type it out")],
                    self.cfg["output_method"], lambda v: self.cfg.__setitem__("output_method", v), width=26)
         self.check(s, "restore_clipboard", "Restore my clipboard after pasting")
         self.check(s, "add_trailing_space", "Add a space after each dictation")
         self.check(s, "auto_mode_by_app", "Switch modes automatically by app (set per mode in Modes)")
 
-        s = section(b, "Windows")
-        self.vars["startup"] = tk.BooleanVar(value=shortcuts.is_launch_at_startup() if sys.platform == "win32"
+        s = section(b, "macOS" if IS_MAC else "Windows")
+        self.vars["startup"] = tk.BooleanVar(value=shortcuts.is_launch_at_startup() if sys.platform in ("win32", "darwin")
                                              else bool(self.cfg.get("launch_at_startup")))
         self.vars["startup"].trace_add("write", lambda *_: self.cfg.__setitem__("launch_at_startup", self.vars["startup"].get()))
-        ttk.Checkbutton(s, text="Start Claude Dictate when I sign in to Windows", variable=self.vars["startup"]).pack(anchor="w", pady=3)
+        login = "Start Claude Dictate when I log in" if IS_MAC else "Start Claude Dictate when I sign in to Windows"
+        ttk.Checkbutton(s, text=login, variable=self.vars["startup"]).pack(anchor="w", pady=3)
+        if IS_MAC:
+            self._mac_permissions(s)
+            return page
         r = row(s, "Shortcuts", "Adds 'Claude Dictate' to the Start menu (search for it with the Windows key).")
         ttk.Button(r, text="Add to Start menu", style="Ghost.TButton",
                    command=lambda: self._make_shortcut(False)).pack(side="left", padx=4)
         ttk.Button(r, text="Add to Desktop", style="Ghost.TButton",
                    command=lambda: self._make_shortcut(True)).pack(side="left")
         return page
+
+    def _mac_permissions(self, s) -> None:
+        from ... import macos
+
+        trusted = macos.accessibility_trusted()
+        text = {True: "Allowed", False: "Not allowed yet: shortcuts and pasting won't work",
+                None: "Unknown"}[trusted]
+        r = row(s, "Accessibility", "Needed for the global shortcut and for pasting into other apps.")
+        ttk.Label(r, text=text, style="Ok.TLabel" if trusted else "Err.TLabel").pack(side="left", padx=(0, 8))
+        ttk.Button(r, text="Open settings", style="Ghost.TButton",
+                   command=lambda: macos.open_settings_pane(macos.ACCESSIBILITY_URL)).pack(side="left")
+        r = row(s, "Microphone", "macOS asks the first time you dictate. Change it here if you said no.")
+        ttk.Button(r, text="Open settings", style="Ghost.TButton",
+                   command=lambda: macos.open_settings_pane(macos.MICROPHONE_URL)).pack(side="left")
 
     def _make_shortcut(self, desktop: bool) -> None:
         self._bg(lambda: shortcuts.install_shortcuts(desktop=desktop),
@@ -63,13 +82,15 @@ class GeneralPage:
         page, b = self._scroll_page()
         capture = self.engine.hotkeys.capture
         s = section(b, "Global shortcuts", "Click Change, then press the key combination you want. "
-                    "Single keys like F9 or Right Ctrl work too. Esc cancels.")
+                    + ("Single keys like F9 or Right Option work too. Esc cancels." if IS_MAC
+                       else "Single keys like F9 or Right Ctrl work too. Esc cancels."))
         for key, label, hint, clearable in GLOBAL_HOTKEYS:
             r = row(s, label, hint)
             HotkeyField(r, self.cfg.get(key, ""), capture, (lambda k: lambda v: self.cfg.__setitem__(k, v))(key),
                         allow_clear=clearable).pack(side="right")
         self.check(s, "suppress_hotkey", "Don't pass my shortcuts on to the app in front")
-        ttk.Label(s, text="Stops Ctrl+Space from also triggering autocomplete or switching the keyboard layout.",
+        ttk.Label(s, text="Stops the shortcut from also reaching the app you're typing in (a stray space, "
+                          "autocomplete, or a keyboard layout switch).",
                   style="CardMuted.TLabel").pack(anchor="w", padx=(24, 0))
 
         s = section(b, "How the dictation shortcut works")
@@ -83,7 +104,8 @@ class GeneralPage:
         self.spin(r, "hybrid_hold_ms", 150, 1500, 50)
 
         s = section(b, "Mode shortcuts", "Each mode can have its own shortcut that starts dictating straight "
-                    "into that mode, e.g. Ctrl+Alt+E for Email. It uses the same toggle / push-to-talk behaviour.")
+                    f"into that mode, e.g. {'Control+Option+E' if IS_MAC else 'Ctrl+Alt+E'} for Email. "
+                    "It uses the same toggle / push-to-talk behaviour.")
         for mkey, spec in self.cfg["modes"].items():
             r = row(s, spec["label"])
             HotkeyField(r, spec.get("hotkey", ""), capture,

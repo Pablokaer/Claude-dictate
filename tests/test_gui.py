@@ -1,11 +1,13 @@
 import os
+import sys
 
 import pytest
 
 tk = pytest.importorskip("tkinter")
 
 
-@pytest.mark.skipif(not os.environ.get("DISPLAY"), reason="needs a display (run under xvfb-run)")
+@pytest.mark.skipif(not os.environ.get("DISPLAY") and sys.platform not in ("win32", "darwin"),
+                    reason="needs a display (run under xvfb-run)")
 def test_settings_window_builds_every_page(tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_DICTATE_HOME", str(tmp_path))
     from claude_dictate import config as config_mod

@@ -46,8 +46,12 @@ class SettingsWindow(GeneralPage, ModesPage, ModelsPage, VocabularyPage, Microph
 
         self.win = tk.Toplevel(app.root)
         self.win.title("Claude Dictate - Settings")
-        self.win.geometry("1060x740")
-        self.win.minsize(920, 620)
+        if sys.platform == "darwin":  # larger type on macOS (see theme.FONT_SCALE)
+            self.win.geometry("1180x800")
+            self.win.minsize(1000, 660)
+        else:
+            self.win.geometry("1060x740")
+            self.win.minsize(920, 620)
         self.win.configure(background=self.p["bg"])
         try:
             self.win.iconbitmap(str(shortcuts.icon_path()))
@@ -238,13 +242,13 @@ class SettingsWindow(GeneralPage, ModesPage, ModelsPage, VocabularyPage, Microph
         for d in (a, b):
             d.pop("launch_at_startup", None)
         return a != b or ("startup" in self.vars and self.vars["startup"].get() != (
-            shortcuts.is_launch_at_startup() if sys.platform == "win32" else self.engine.cfg.get("launch_at_startup")))
+            shortcuts.is_launch_at_startup() if sys.platform in ("win32", "darwin") else self.engine.cfg.get("launch_at_startup")))
 
     def save(self) -> bool:
         cfg = self._collect()
         if cfg is None:
             return False
-        if sys.platform == "win32" and "startup" in self.vars:
+        if sys.platform in ("win32", "darwin") and "startup" in self.vars:
             try:
                 shortcuts.set_launch_at_startup(bool(self.vars["startup"].get()))
             except Exception as exc:  # noqa: BLE001

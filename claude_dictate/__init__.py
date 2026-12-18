@@ -1,3 +1,3 @@
-"""Claude Dictate: superwhisper-style push-to-talk dictation using local Whisper + your Claude subscription."""
+"""Claude Dictate: superwhisper-style push-to-talk dictation (Windows, macOS) using local Whisper + your Claude subscription."""
 
-__version__ = "2.2.1"
+__version__ = "2.3.0"

@@ -12,8 +12,9 @@ from ... import config as config_mod
 from ... import context as context_mod
 from ...claude_formatter import format_with_claude
 from ... import textclean
+from ...osinfo import PRIMARY_LABEL, app_examples
 from ...paster import apply_replacements
-from ..theme import style_text
+from ..theme import font_size, style_text
 from ..widgets import HotkeyField, ScrollableFrame, _auto_wrap, row, section
 from .common import KINDS, _lang_choices
 
@@ -31,7 +32,7 @@ class ModesPage:
         left.pack_propagate(False)
         self.mode_list = tk.Listbox(left, exportselection=False, height=18)
         style_text(self.mode_list, self.p)
-        self.mode_list.configure(font=(self.app_font(), 11))
+        self.mode_list.configure(font=(self.app_font(), font_size(11)))
         self.mode_list.pack(fill="both", expand=True)
         self.mode_list.bind("<<ListboxSelect>>", lambda e: self._on_mode_select())
         btns = ttk.Frame(left)
@@ -130,7 +131,7 @@ class ModesPage:
         r = row(s, "Shortcut for this mode", "Dictates straight into this mode.")
         f["hotkey"] = HotkeyField(r, spec.get("hotkey", ""), self.engine.hotkeys.capture)
         f["hotkey"].pack(side="right")
-        r = row(s, "Use automatically in these apps", "Program names, comma separated (e.g. outlook.exe).")
+        r = row(s, "Use automatically in these apps", f"Program names, comma separated ({app_examples()}).")
         f["auto_apps"] = tk.StringVar(value=", ".join(spec.get("auto_apps") or []))
         ttk.Entry(r, textvariable=f["auto_apps"], width=30).pack(side="left", padx=(0, 6))
         mb = ttk.Menubutton(r, text="Pick app")
@@ -154,7 +155,7 @@ class ModesPage:
         f["ctx_sel"] = tk.BooleanVar(value=ctx.get("selected_text", False))
         f["ctx_clip"] = tk.BooleanVar(value=ctx.get("clipboard", False))
         ttk.Checkbutton(s, text="Active app and window title", variable=f["ctx_app"]).pack(anchor="w", pady=2)
-        ttk.Checkbutton(s, text="Selected text (copied with Ctrl+C when you stop)", variable=f["ctx_sel"]).pack(anchor="w", pady=2)
+        ttk.Checkbutton(s, text=f"Selected text (copied with {PRIMARY_LABEL}+C when you stop)", variable=f["ctx_sel"]).pack(anchor="w", pady=2)
         ttk.Checkbutton(s, text="Clipboard contents", variable=f["ctx_clip"]).pack(anchor="w", pady=2)
 
         s = section(b, "After pasting")
