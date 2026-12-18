@@ -40,7 +40,8 @@ jobs:
           Start-Process -FilePath "installer\Claude Dictate Setup.exe" -ArgumentList "/S" -Wait
           $py = "$env:LOCALAPPDATA\Programs\Claude Dictate\.venv\Scripts\python.exe"
           if (-not (Test-Path $py)) { throw "Setup did not create $py" }
-          Set-Location $env:TEMP   # so the installed copy is imported, not this checkout
+          # The app runs from its install folder (that's what the shortcuts do), never from this checkout.
+          Set-Location "$env:LOCALAPPDATA\Programs\Claude Dictate"
           & $py -m claude_dictate --self-test $wav
           if ($LASTEXITCODE -ne 0) { throw "self-test failed" }
       - name: Name the file

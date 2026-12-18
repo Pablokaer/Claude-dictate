@@ -92,6 +92,30 @@ def _open_model(name: str, device: str, compute: str):
     return WhisperModel(name, device=device, compute_type=compute)
 
 
+def decode_file(path, sampling_rate: int = 16000):
+    """Audio file -> 16 kHz mono float32. faster-whisper 1.2.1 passes `metadata_errors` to
+    av.open(), which PyAV 19 removed; existing installs may have PyAV 19, so decode it here then."""
+    import numpy as np
+    from faster_whisper.audio import decode_audio
+
+    try:
+        return decode_audio(str(path), sampling_rate=sampling_rate)
+    except TypeError as exc:
+        if "metadata_errors" not in str(exc):
+            raise
+    import av
+
+    resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=sampling_rate)
+    chunks = []
+    with av.open(str(path), mode="r") as container:
+        for frame in container.decode(audio=0):
+            chunks += [f.to_ndarray() for f in resampler.resample(frame)]
+        chunks += [f.to_ndarray() for f in resampler.resample(None)]
+    if not chunks:
+        return np.zeros(0, np.float32)
+    return np.concatenate(chunks, axis=1).reshape(-1).astype(np.float32) / 32768.0
+
+
 class Transcriber:
     def __init__(self, cfg: dict[str, Any], on_fallback=None):
         self.cfg = cfg
@@ -213,6 +237,8 @@ class Transcriber:
                 parts.append(previous_text[-200:])
             prompt = " ".join(parts) or None
             task = "translate" if translate else "transcribe"
+            if isinstance(audio, (str, os.PathLike)):
+                audio = decode_file(audio)
             try:
                 segments, info = self._run(audio, language, task, prompt, on_segment)
             except Exception as exc:

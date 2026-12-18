@@ -45,7 +45,11 @@ Click the icon to open Claude Dictate. It lives in the tray (microphone icon, bo
 2. Open it. The app isn't notarized by Apple (that needs a paid developer account), so the first time macOS refuses: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. Or, in Terminal: `xattr -dr com.apple.quarantine "/Applications/Claude Dictate.app"`.
 3. Allow it in **System Settings → Privacy & Security → Accessibility** (for the shortcut and pasting) and allow the **Microphone** when asked. Settings → General shows whether both are on.
 
-It lives in the menu bar (no Dock icon). Open it again from Applications or Launchpad to show its window. The default shortcut is **Option+Space** because macOS uses Ctrl+Space to switch keyboard languages. Whisper runs on the CPU (CTranslate2 has no Apple GPU support); on Apple silicon the default Small model takes about a second for a short sentence. After installing a new version, turn its Accessibility switch off and on again (macOS ties the permission to each build).
+It lives in the menu bar (no Dock icon). Open it again from Applications or Launchpad to show its window.
+
+![Claude Dictate on macOS: Settings window and the menu-bar icon](docs/screenshots/macos-settings.png)
+
+The default shortcut is **Option+Space** because macOS uses Ctrl+Space to switch keyboard languages. Whisper runs on the CPU (CTranslate2 has no Apple GPU support); if it feels slow, pick the Base model in Settings → Models. After installing a new version, turn its Accessibility switch off and on again (macOS ties the permission to each build).
 
 ## The Settings window
 

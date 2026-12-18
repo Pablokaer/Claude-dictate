@@ -77,9 +77,9 @@ def benchmark_whisper(cfg: dict[str, Any], path: str, out: Callable[[str], None]
     tr.load()
     out(f"Model {tr.model_name} on {tr.device}: loaded in {time.time() - t0:.1f}s")
     try:
-        from faster_whisper import decode_audio
+        from .transcriber import decode_file
 
-        audio = decode_audio(path, sampling_rate=16000).astype(np.float32)
+        audio = decode_file(path).astype(np.float32)
     except Exception:  # noqa: BLE001 - e.g. an av version mismatch: plain WAV still works
         import wave
 

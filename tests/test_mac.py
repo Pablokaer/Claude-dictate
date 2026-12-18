@@ -9,6 +9,7 @@ from claude_dictate import config as config_mod
 from claude_dictate import hotkeys, macos
 from claude_dictate.mac_keys import KEYCODES, MOD_MASK, Combo, Matcher, combo_name, parse
 
+posix_only = pytest.mark.skipif(sys.platform == "win32", reason="POSIX paths (macOS logic)")
 ALT, CMD, CTRL, SHIFT = MOD_MASK["alt"], MOD_MASK["cmd"], MOD_MASK["ctrl"], MOD_MASK["shift"]
 SPACE, V, ESC = KEYCODES["space"], KEYCODES["v"], KEYCODES["esc"]
 LEFT_ALT, RIGHT_ALT, LEFT_CMD = 58, 61, 55
@@ -121,6 +122,7 @@ def test_pretty_uses_mac_key_names(monkeypatch):
     assert hotkeys.pretty("ctrl+space") == "Ctrl + Space"
 
 
+@posix_only
 def test_merge_paths_keeps_order_and_dedupes(monkeypatch):
     monkeypatch.setenv("HOME", "/Users/pablo")
     merged = macos.merge_paths("/usr/bin:/bin", "/opt/homebrew/bin:/usr/bin", "~/.local/bin")
@@ -156,6 +158,7 @@ def test_launch_agent(tmp_path, monkeypatch):
     assert not macos.is_launch_at_login()
 
 
+@posix_only
 def test_launch_command_for_the_packaged_app(monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", "/Applications/Claude Dictate.app/Contents/MacOS/Claude Dictate")

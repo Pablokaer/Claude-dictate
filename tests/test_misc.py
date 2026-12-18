@@ -240,3 +240,24 @@ def test_notify_tells_nothing_running_from_hung(monkeypatch):
         monkeypatch.setattr(si, "PORT", frozen.getsockname()[1])
         monkeypatch.setattr(si, "REPLY_TIMEOUT", 0.3)
         assert si.notify_running_instance() == "hung"
+
+
+def test_decode_file_works_with_any_pyav(monkeypatch):
+    pytest.importorskip("av")
+    pytest.importorskip("faster_whisper")
+    from pathlib import Path
+
+    import faster_whisper.audio as fw_audio
+
+    from claude_dictate.transcriber import decode_file
+
+    wav = Path(__file__).parent / "data" / "hello.wav"
+    normal = decode_file(wav)
+    assert normal.dtype == np.float32 and 3.0 < len(normal) / 16000 < 4.0
+
+    def old_decode(*a, **k):  # what faster-whisper 1.2.1 does with PyAV 19
+        raise TypeError("open() got an unexpected keyword argument 'metadata_errors'")
+
+    monkeypatch.setattr(fw_audio, "decode_audio", old_decode)
+    fallback = decode_file(wav)
+    assert abs(len(fallback) - len(normal)) < 1600 and float(np.abs(fallback).max()) > 0.1
