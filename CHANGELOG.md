@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1
+- Starting the app after an update closes the older copy still running in the tray and starts the new one.
+- Faster start on Windows: with no copy running, the start-up check waited for a connection timeout, took
+  that as a frozen copy and ran a PowerShell clean-up (about 2 s, plus a false "not responding" warning).
+- Installer builds with the Windows NSIS (paths used forward slashes); CI test fixes.
+
 ## 2.2.0 - faster replies
 Measured on 22 real dictations before this release, the wait after stopping was ~4.2 s, ~73% of it the Claude call.
 - Claude Code starts while you are still speaking (stream-json session, pre-warmed at recording start).

@@ -22,20 +22,29 @@ TOKEN = b"claude-dictate:show:v2\n"
 QUIT = b"claude-dictate:quit\n"
 
 
+# A listening copy accepts a localhost connection at once (the OS completes the handshake even
+# if the app is frozen). With nothing listening, Windows retries the connection for about 2 s
+# instead of refusing it, so a connect timeout means "nothing running", never "hung".
+CONNECT_TIMEOUT = 0.5
+REPLY_TIMEOUT = 6.0
+
+
 def notify_running_instance(command: bytes = TOKEN) -> str | None:
     """None = nothing running. 'ok' = a healthy copy handled it. 'hung' / 'stale' = a copy is
     running but not responding (or is an older version that can't answer)."""
     try:
-        with socket.create_connection(("127.0.0.1", PORT), timeout=1.0) as conn:
-            conn.settimeout(6.0)
+        conn = socket.create_connection(("127.0.0.1", PORT), timeout=CONNECT_TIMEOUT)
+    except OSError:  # refused, or timed out: nothing is listening
+        return None
+    with conn:
+        try:
+            conn.settimeout(REPLY_TIMEOUT)
             conn.sendall(command)
             reply = conn.recv(16)
-    except ConnectionRefusedError:
-        return None
-    except socket.timeout:
-        return "hung"
-    except OSError:
-        return None
+        except socket.timeout:
+            return "hung"
+        except OSError:
+            return None
     if reply == b"ok":
         return "ok"
     return "hung" if reply.startswith(b"hung") else "stale"
@@ -44,7 +53,7 @@ def notify_running_instance(command: bytes = TOKEN) -> str | None:
 def instance_running() -> bool:
     """True if something is listening on our port (connects without sending a command)."""
     try:
-        with socket.create_connection(("127.0.0.1", PORT), timeout=0.5):
+        with socket.create_connection(("127.0.0.1", PORT), timeout=CONNECT_TIMEOUT):
             return True
     except OSError:
         return False

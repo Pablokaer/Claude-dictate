@@ -124,7 +124,7 @@ def main() -> int:
 
     # An updated install: close the old version still running from memory, then start this one.
     replaced = replace_older_instance(__version__, config_mod.data_dir() / "running.json")
-    status = None if replaced in ("replaced", "killed") else notify_running_instance()
+    status = None if replaced in ("none", "replaced", "killed") else notify_running_instance()
     if status == "ok":
         return 0  # the running copy opens its settings window
     if status in ("hung", "stale"):

@@ -1,5 +1,6 @@
 import socket
 import sys
+import time
 
 import numpy as np
 import pytest
@@ -47,8 +48,11 @@ def test_single_instance_show_and_quit(monkeypatch):
     shown, quit_ = [], []
     srv = single_instance.InstanceServer(lambda: shown.append(1), lambda: quit_.append(1))
     try:
-        assert single_instance.notify_running_instance()
-        assert single_instance.notify_running_instance(single_instance.QUIT)
+        assert single_instance.notify_running_instance() == "ok"
+        assert single_instance.notify_running_instance(single_instance.QUIT) == "ok"
+        deadline = time.time() + 3  # the server answers first, then runs the callback
+        while (shown != [1] or quit_ != [1]) and time.time() < deadline:
+            time.sleep(0.01)
         assert shown == [1] and quit_ == [1]
     finally:
         srv.close()
@@ -204,6 +208,9 @@ def test_launcher_replaces_an_older_running_copy(tmp_path, monkeypatch):
     assert quit_calls == [1] and time.time() - t0 < 5
     assert not si.instance_running()
 
+    with socket.socket() as s:  # a fresh port: the old one can sit in TIME_WAIT on Linux
+        s.bind(("127.0.0.1", 0))
+        monkeypatch.setattr(si, "PORT", s.getsockname()[1])
     srv = si.InstanceServer(lambda: None, lambda: None)
     try:
         si.write_running_info(info, "2.2.0")  # same version running: leave it alone
@@ -212,3 +219,24 @@ def test_launcher_replaces_an_older_running_copy(tmp_path, monkeypatch):
         assert not info.exists()
     finally:
         srv.close()
+
+
+def test_notify_tells_nothing_running_from_hung(monkeypatch):
+    import socket
+
+    from claude_dictate import single_instance as si
+
+    def no_listener(*a, **k):  # what Windows does when nothing listens: the connect times out
+        raise socket.timeout("timed out")
+
+    monkeypatch.setattr(si.socket, "create_connection", no_listener)
+    assert si.notify_running_instance() is None
+    assert si.instance_running() is False
+    monkeypatch.undo()
+
+    with socket.socket() as frozen:  # listening but never answering: a frozen copy
+        frozen.bind(("127.0.0.1", 0))
+        frozen.listen(1)
+        monkeypatch.setattr(si, "PORT", frozen.getsockname()[1])
+        monkeypatch.setattr(si, "REPLY_TIMEOUT", 0.3)
+        assert si.notify_running_instance() == "hung"

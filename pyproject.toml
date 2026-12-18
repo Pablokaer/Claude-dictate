@@ -1,6 +1,6 @@
 [project]
 name = "claude-dictate"
-version = "2.2.0"
+version = "2.2.1"
 description = "superwhisper-style voice dictation for Windows: local Whisper + Claude via your Claude subscription"
 readme = "README.md"
 requires-python = ">=3.10,<3.14"

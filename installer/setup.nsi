@@ -8,7 +8,7 @@ Unicode true
 
 !define APPNAME "Claude Dictate"
 !ifndef VERSION
-  !define VERSION "2.2.0"
+  !define VERSION "2.2.1"
 !endif
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ClaudeDictate"
 !define PYVER "3.12.10"
@@ -134,9 +134,9 @@ Section "Claude Dictate (required)" SecMain
 
   SetOutPath "$INSTDIR"
   RMDir /r "$INSTDIR\claude_dictate"
-  File /r /x "__pycache__" /x "*.pyc" "../claude_dictate"
-  File "../requirements.txt"
-  File "../README.md"
+  File /r /x "__pycache__" /x "*.pyc" "..\claude_dictate"
+  File "..\requirements.txt"
+  File "..\README.md"
   File "claude-dictate.ico"
   SetOutPath "$INSTDIR\tools"
   File "stop.ps1"
