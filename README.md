@@ -1,0 +1,173 @@
+# Claude Dictate
+
+Voice dictation for any Windows app, modeled on [superwhisper](https://superwhisper.com). Press **Ctrl+Space**, speak, and press **Ctrl+Space** again. Your words are transcribed on your PC, polished by Claude with your Claude subscription, and pasted wherever your cursor is.
+
+```
+shortcut ─► record ─► shortcut ─► Whisper (local) ─► Claude (your Pro/Max plan) ─► pasted at the cursor
+```
+
+![Settings - Modes](docs/screenshots/modes.png)
+
+| Recording indicator | Shortcuts |
+|---|---|
+| ![Overlay](docs/screenshots/overlay.png) | ![Shortcuts](docs/screenshots/shortcuts.png) |
+
+## Install
+
+Download **Claude Dictate Setup.exe** from the [Releases](../../releases) page, double-click it and follow the steps. Setup:
+
+- installs to `%LOCALAPPDATA%\Programs\Claude Dictate` for your user (no administrator rights needed)
+- uses your Python 3.10–3.13, or downloads and installs Python 3.12 if you don't have one
+- downloads the speech-recognition libraries, plus the NVIDIA GPU libraries if you have an NVIDIA card
+- creates the **Claude Dictate** icon on the Desktop and in the Start menu, and optionally starts it with Windows
+- offers to install Claude Code if it's missing (run `claude` once afterwards to log in)
+- registers an uninstaller in **Settings → Apps → Installed apps**
+
+Windows may show "Windows protected your PC" because the installer isn't code-signed. Click **More info → Run anyway**.
+
+Click the icon to open Claude Dictate. It lives in the tray (microphone icon, bottom right), and clicking the icon again opens its window.
+
+## The Settings window
+
+Open it from the Start menu, by left-clicking the tray icon, or from the tray menu.
+
+| Page | What you can do |
+|---|---|
+| **General** | Recording indicator (on/off, top/bottom), sounds, notifications, dark/light theme, paste vs. type, clipboard restore, trailing space, auto-switching modes by app, start with Windows, Start menu/Desktop shortcuts |
+| **Shortcuts** | Change every shortcut by pressing the keys (Change → press keys). Recording behaviour: **Toggle**, **Push-to-talk** (hold) or **Hybrid** (tap = toggle, hold = push-to-talk). A shortcut per mode. Option to stop shortcuts reaching the app in front |
+| **Modes** | Add, copy, delete, reorder and set the default mode. Per mode: name, type (dictation or voice command), Claude instructions, Claude model, language, Whisper translate-to-English, its own shortcut, apps that switch to it automatically, context (app, selected text, clipboard), press Enter after pasting, and a **Try it** box |
+| **Models** | Whisper model (**Auto** = Large v3 Turbo on an NVIDIA GPU, Small on CPU), language, CPU/GPU, precision, beam size, silence skipping, transcribe-while-speaking, batched mode for long audio, **Install GPU libraries**. Claude: CLI path, default model, timeout, subscription-only, fallback. **Speed**: pre-warm Claude, safe mode, Smart Clean length, **Run speed test** |
+| **Vocabulary** | Words to spell exactly (Whisper hint + Claude instruction), **Suggest from my history** (technical terms, names, words Claude had to fix), and replacements (e.g. "cloud code" → "Claude Code") |
+| **Microphone** | Pick the input device, a 5-second test that shows your voice vs background level, max/min recording length, auto-stop after silence, silence level |
+| **History** | Every dictation, searchable, with how long you waited and where the time went (Whisper / Claude / paste). Final vs. raw text, copy, delete, re-process with another mode |
+| **Transcribe file** | MP3/WAV/M4A/MP4/MKV... transcribed locally, live progress, optional mode formatting, copy or save as .txt |
+| **About** | Status, **Speed** (last dictation broken down, typical wait per path), data/config/log files, Claude login check, quick help |
+
+## Speed
+
+In 2.1 the text appeared about **4 s** after you stopped speaking (median of 22 real dictations), and ~73% of that was the Claude call. Version 2.2 attacks each part of that wait:
+
+| | What it does |
+|---|---|
+| **Pre-warmed Claude** | Claude Code starts the moment you start recording, so its own start-up happens while you speak. When you stop, only the model call is left. |
+| **Safe mode** | The dictation call skips your Claude Code CLAUDE.md, skills, plugins, hooks and MCP servers (`--safe-mode`). It starts faster, uses fewer tokens, and your hooks don't fire on every dictation. Your subscription login works as usual. |
+| **Smart Clean** | Whisper already punctuates well: in real use, 4 in 10 dictations came back from Claude unchanged. With Smart Clean (on for the Clean mode), Claude is only called when the transcript has fillers, hesitations, self-corrections, repeated words or more than 300 characters. Otherwise the text is tidied locally. |
+| **Transcribe while you speak** | Finished sentences are transcribed during the recording, at natural pauses found by the Silero voice detector. When you stop, only the last sentence is left: on a 32 s test recording, Whisper's wait went from 7.0 s to 0.45 s. |
+| **Large v3 Turbo on GPU** | With an NVIDIA card, *Auto* uses Whisper Large v3 Turbo, which is much better with English technical terms spoken in Portuguese. Live transcription hides its extra cost. |
+| **Long recordings** | Batched Whisper for audio over 60 s, fewer retries on noise, and auto-stop after 30 s of silence. |
+
+To measure it on your PC, open Settings → Models → Speed → **Run speed test**, or run `python -m claude_dictate --benchmark`. Every dictation logs a line like `Timing: 1.21s after stop = whisper 0.31s + claude 0.84s (pre-warmed) + paste 0.03s`, and History shows the same breakdown.
+
+## Default shortcuts
+
+| Shortcut | Action |
+|---|---|
+| **Ctrl+Space** | Start / stop and paste |
+| **Esc** (while recording) | Cancel |
+| **Ctrl+Alt+Space** | Next mode |
+| **Ctrl+Alt+V** | Paste the last dictation again |
+
+While recording, you can also click the floating indicator to stop, or right-click it to cancel. It never takes focus away from the app you're typing in.
+
+## Built-in modes
+
+| Mode | What it does |
+|---|---|
+| Voice | Raw transcript; no Claude, fastest, fully offline |
+| **Clean** *(default)* | Smallest edits: punctuation, capitals, fillers ("tipo assim", "né", "éé"), self-corrections, misheard technical terms. Keeps your own words. **Smart Clean** on: already-clean text skips Claude |
+| Super | Context-aware: uses the active app and selected text to format appropriately |
+| Message | Chat-style message. Auto-selected in Slack, Teams, WhatsApp, Discord, Telegram |
+| Email | Email body with greeting and closing. Auto-selected in Outlook and Thunderbird |
+| Edit selection | **Voice command**: select text, press the shortcut, say "make this more formal" or "translate to English", press again, and the selection is replaced |
+| Translate to English | Speak any language, get English |
+| AI prompt | Turns rambling into a structured prompt |
+
+## How it uses your Claude subscription
+
+Claude can't transcribe audio, so speech-to-text runs locally with [faster-whisper](https://github.com/SYSTRAN/faster-whisper). Claude does the rewriting through the official **Claude Code CLI** (`claude -p`), logged in with your claude.ai account. Each formatted dictation counts against your Pro/Max limits; Voice mode uses none. The app strips `ANTHROPIC_API_KEY` from that call so it never bills the API by accident. Each call uses a minimal system prompt, safe mode, no tools, no MCP servers and no saved session, and runs from an empty folder. It's fast and can't touch your files. Older Claude Code versions without `--safe-mode` or stream-json are detected, and the app falls back automatically.
+
+If Claude fails (offline, limit reached), dictation still pastes the raw transcript. Voice-command modes paste nothing instead, so your selection is never replaced by the spoken instruction.
+
+## Where things are stored
+
+`%APPDATA%\ClaudeDictate\`: `config.json` (all settings), `history.db`, `recordings\` (only with "Keep audio"), and `claude_dictate.log`. A v1 `config.json` in the app folder is imported automatically on first start.
+
+## Troubleshooting
+
+- **`cublas64_12.dll` / cuDNN errors**: Models → *Install GPU libraries*, then restart. Until then the app falls back to CPU automatically.
+- **Shortcut does nothing in some apps**: Windows blocks key events to apps running as Administrator. Run Claude Dictate as admin too, or avoid elevated targets.
+- **A shortcut conflicts with another app**: Shortcuts → Change. Saving warns you about duplicates, and the Shortcuts page lists any shortcut Windows refused.
+- **"Claude CLI exited with 1 … not logged in"**: run `claude` in a terminal and log in, then Models → *Check Claude login*.
+- **Slow**: use Whisper `base`/`small` on CPU, `large-v3-turbo` on GPU, and Claude `haiku`.
+- Logs: About → Log file.
+
+## Command line
+
+```
+.venv\Scripts\python -m claude_dictate                    start (or open Settings if running)
+.venv\Scripts\python -m claude_dictate --quit             close the running app
+.venv\Scripts\python -m claude_dictate --install-shortcuts
+.venv\Scripts\python -m claude_dictate --check-claude
+.venv\Scripts\python -m claude_dictate --test-mic 5
+.venv\Scripts\python -m claude_dictate --list-devices
+.venv\Scripts\python -m claude_dictate --benchmark            Claude step: before vs now
+.venv\Scripts\python -m claude_dictate --benchmark-audio F    Whisper: whole file vs live chunks
+```
+
+## Development
+
+You need Windows and Python 3.10–3.13 (with Tkinter) to run the app. The tests also run on Linux.
+
+```bat
+git clone https://github.com/Pablokaer/Claude-dictate.git
+cd Claude-dictate
+install.bat          :: creates .venv, installs requirements, adds shortcuts, starts the app
+run-debug.bat        :: run with a console showing the log
+```
+
+Tests and lint:
+
+```bat
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest
+.venv\Scripts\python -m pyflakes claude_dictate tests
+```
+
+On Linux, run the GUI test under a virtual display: `xvfb-run -a python -m pytest`.
+
+### Building the installer
+
+With [NSIS 3](https://nsis.sourceforge.io/) installed:
+
+```bat
+cd installer
+makensis setup.nsi                 :: -> "Claude Dictate Setup.exe"
+makensis /DVERSION=2.1.0 setup.nsi :: custom version
+```
+
+GitHub Actions runs the tests and builds the installer on every push (`.github/workflows/ci.yml`). Pushing a tag such as `v2.0.1` publishes a GitHub Release with the installer attached (`release.yml`).
+
+## Code layout
+
+```
+claude_dictate/
+  engine.py            state machine: hotkeys → record → transcribe → Claude → paste (UI-independent)
+  live.py              transcribes finished sentences while you speak (pause detection with Silero VAD)
+  claude_formatter.py  Claude Code over stream-json: pre-warmed sessions, safe mode, fallbacks, timeouts
+  textclean.py         Smart Clean: does this transcript need Claude? local tidy-up when not
+  transcriber.py       faster-whisper: auto model, offline-first loading, batched long audio, GPU→CPU fallback
+  recorder.py          microphone into a growing 16 kHz buffer, level meter, silence tracking
+  hotkeys.py           global shortcuts (toggle / hold / hybrid), capture for Settings
+  context.py           active app, selected text, clipboard     paster.py  paste/type, background clipboard restore
+  history.py           SQLite history with per-stage timings    config.py  defaults, modes, migrations
+  vocab.py             vocabulary suggestions from history      benchmark.py  speed tests
+  shortcuts.py         icon, app ID, Start menu / startup shortcuts   single_instance.py  one copy running
+  ui/                  app.py (Tk + tray), settings.py (window), pages/ (one module per page),
+                       overlay.py, tray.py, theme.py, widgets.py
+installer/             NSIS script (setup.nsi), icon and wizard image
+tools/make_icons.py    renders the icons (cairo)
+tests/                 pytest suite, incl. a fake `claude` CLI speaking stream-json
+docs/screenshots/      images used in this README
+```
+
+Claude Dictate is not affiliated with Anthropic or superwhisper.

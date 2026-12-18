@@ -1,0 +1,5 @@
+# Tests and lint (the heavy runtime deps are not needed to run the test suite)
+pytest>=8
+pyflakes>=3
+numpy>=1.24
+Pillow>=10.0

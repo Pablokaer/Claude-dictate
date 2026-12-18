@@ -1,0 +1,45 @@
+# Changelog
+
+## 2.2.0 - faster replies
+Measured on 22 real dictations before this release, the wait after stopping was ~4.2 s, ~73% of it the Claude call.
+- Claude Code starts while you are still speaking (stream-json session, pre-warmed at recording start).
+- `--safe-mode` for the dictation call: skips your CLAUDE.md, skills, plugins, hooks and MCP; automatic
+  fallback for Claude Code versions without it (or without stream-json).
+- Smart Clean: skips Claude when the transcript is already clean (on for Clean), local tidy-up instead.
+- Transcribe while speaking: finished sentences are transcribed at pauses (Silero VAD); only the tail is left.
+- Whisper model "auto": Large v3 Turbo on an NVIDIA GPU, Small on CPU; loads from the local cache without
+  contacting the model hub; batched transcription for audio over 60 s; fewer retries on noise.
+- Auto-stop after 30 s of silence; silence level setting; mic test shows voice vs background level.
+- Clean prompt rewritten for minimal edits (with examples); old default prompt upgraded automatically.
+- Clipboard restored in the background after pasting.
+- Per-stage timings in the log, History and About; `--benchmark` and a "Run speed test" button.
+- Vocabulary suggestions from history.
+- Lower idle CPU (indicator animates only when visible, slower event polling when idle).
+- Settings window split into one module per page.
+
+## 2.1.0
+- New app icon (vector-rendered, sharp from 16 to 256 px) and matching tray icons per state.
+- Windows shows "Claude Dictate" and its icon in the taskbar and notifications instead of "Python"
+  (AppUserModelID on the process and on the Start menu / Desktop / startup shortcuts).
+- Shortcuts are refreshed automatically the first time the new version starts.
+- Logs how long each Claude call took.
+
+## 2.0.1
+- Fix: the app could freeze forever when Claude Code was installed through npm (`claude.cmd`):
+  Claude is now launched directly and the whole process tree is killed on timeout.
+- Clicking the icon always opens the window; a frozen or older running copy is detected and restarted.
+- Startup errors are shown in a message box instead of failing silently.
+- A dictation can no longer stay stuck in "processing".
+- Windows installer (`Claude Dictate Setup.exe`) built with NSIS.
+
+## 2.0.0
+- Settings window: shortcuts, modes, models, vocabulary, microphone, history, file transcription.
+- Toggle / push-to-talk / hybrid recording, per-mode shortcuts, auto mode by app.
+- Context-aware "Super" mode and "Edit selection" voice commands.
+- Floating recording indicator, history with re-processing, Start menu / startup shortcuts.
+
+## 1.1
+- Fall back to CPU when CUDA libraries (`cublas64_12.dll`, cuDNN) are missing.
+
+## 1.0
+- Ctrl+Space dictation: local Whisper transcription, Claude clean-up, paste at the cursor.
