@@ -72,7 +72,7 @@ def test_v2_config_upgrades_old_defaults_only(tmp_path):
     p = tmp_path / "config.json"
     p.write_text(json.dumps(old))
     cfg = config_mod.load_config(p)
-    assert cfg["config_version"] == 3
+    assert cfg["config_version"] == config_mod.DEFAULTS["config_version"]
     assert cfg["whisper_model"] == "auto"
     assert cfg["modes"]["clean"]["prompt"] == config_mod.CLEAN_PROMPT
     assert cfg["modes"]["clean"]["smart_skip"] is True

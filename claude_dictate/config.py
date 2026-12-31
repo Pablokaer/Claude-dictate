@@ -93,6 +93,29 @@ Examples (transcript -> output):
 "verifique se precisamos fazer fete da main e depois um comit"
 -> Verifique se precisamos fazer fetch da main e depois um commit."""
 
+# Prompt Master: turns a rambling request into a sharp, paste-ready prompt for an AI tool. Inspired by
+# the "prompt-master" Claude skill (nidhinjs/prompt-master): find the real intent, cut the waste, shape it
+# for the tool it's going to, and never invent details.
+PROMPT_MASTER_PROMPT = """Turn this dictation into a sharp, ready-to-paste prompt for an AI tool. You are rewriting the speaker's request, not carrying it out.
+
+1. Find the real request. Work out silently: the task, the target tool, the material it works on, the context, the audience, constraints, the output wanted and how to tell it is done. Use only what the speaker said and what the context shows.
+2. Clean and reorganise. Remove fillers, repetitions, false starts and anything said twice. When the speaker corrects themselves, keep only the final version. Merge scattered remarks about the same point and put everything in a logical order: goal first, then details. Turn vague verbs and complaints into concrete instructions ("it's broken" -> what fails and when) without adding facts.
+3. Shape it for the target. If the speaker names a tool (Claude, ChatGPT, Gemini, Claude Code, Cursor, Copilot, Codex, Midjourney...), write for that tool. Otherwise infer it from the active app and window title in the context; otherwise write for a general chat assistant.
+- Chat assistants: open with the goal in one sentence, then short labelled parts only for what the speaker actually gave, e.g. Context:, Requirements:, Constraints:, Output: (format, length, language), Done when:. For long or mixed material, XML tags such as <context> or <code> inside the prompt are fine.
+- Coding agents (Claude Code, Cursor, Copilot, Codex, a terminal or code editor): the current state, the change wanted, the files, paths, commands or errors mentioned, what must not change, to ask before deleting files, adding dependencies or changing schemas, to keep to the requested change, and a "Done when" check (tests pass, it builds, the behaviour works).
+- Image generators: Midjourney gets comma-separated descriptors with parameters at the end; ChatGPT/DALL-E images get one descriptive paragraph; Stable Diffusion gets weighted terms plus a negative prompt.
+4. Keep every detail the speaker gave: names, numbers, file names, examples, tone. Never invent requirements, facts, file names, versions or numbers. If something essential is missing, end the prompt with one line asking the AI to check that point with the user before starting.
+5. Make every word count. No "You are a world-class..." intro unless the expertise changes the result, no padding or politeness formulas, no "think step by step", and positive instructions rather than long lists of don'ts. A short request stays short: one clear sentence or two.
+
+Write the prompt in the language the speaker used, keeping technical terms in English. Use plain text with simple "- " bullets (no Markdown headings or bold), so it pastes cleanly anywhere. Output only the prompt."""
+
+# The "AI prompt" mode that versions before 2.4 shipped; an unchanged one becomes Prompt Master.
+OLD_PROMPT_MODE = (
+    "Rewrite the transcript as a clear, well-structured prompt for an AI assistant: state the goal "
+    "first, then requirements as a short bullet list. Keep every detail the speaker gave and their "
+    "language. Do not answer or carry out the prompt."
+)
+
 # Prompts shipped by earlier versions: a saved mode still using one is upgraded automatically.
 OLD_DEFAULT_PROMPTS = {
     "clean": (
@@ -140,22 +163,21 @@ DEFAULT_MODES: dict[str, dict[str, Any]] = {
         "Translate the transcript into natural, fluent English. Fix grammar and remove fillers. Keep "
         "technical terms and names as spoken.",
     ),
-    "prompt": _mode(
-        "AI prompt",
-        "Rewrite the transcript as a clear, well-structured prompt for an AI assistant: state the goal "
-        "first, then requirements as a short bullet list. Keep every detail the speaker gave and their "
-        "language. Do not answer or carry out the prompt.",
-    ),
+    # Sonnet: rewriting a whole request well is worth a few more seconds than Haiku takes.
+    "prompt": _mode("Prompt Master", PROMPT_MASTER_PROMPT, claude_model="sonnet",
+                    context={"app": True, "selected_text": False, "clipboard": False}),
 }
 
 DEFAULTS: dict[str, Any] = {
-    "config_version": 3,
+    "config_version": 4,
 
     # Hotkeys (keyboard library syntax). Empty string = disabled.
     "hotkey_toggle": "ctrl+space",
     "hotkey_cancel": "esc",
     "hotkey_cycle_mode": "ctrl+alt+space",
     "hotkey_paste_last": "ctrl+alt+v",
+    "hotkey_improve_selection": "ctrl+alt+p",   # rewrite the selected text with improve_selection_mode
+    "improve_selection_mode": "prompt",
     "hotkey_settings": "",
     "suppress_hotkey": True,
     "record_behavior": "toggle",         # toggle | hold (push-to-talk) | hybrid (tap = toggle, hold = push-to-talk)
@@ -275,10 +297,12 @@ def load_config(path: Path | None = None) -> dict[str, Any]:
                 cfg["modes"] = {**cfg["modes"], **user_modes}
         if version < 3:
             _migrate_to_v3(cfg)
+        if version < 4:
+            _migrate_to_v4(cfg)
     cfg["modes"] = {k: normalize_mode(v, k) for k, v in cfg["modes"].items()} or copy.deepcopy(DEFAULT_MODES)
     if cfg["mode"] not in cfg["modes"]:
         cfg["mode"] = next(iter(cfg["modes"]))
-    cfg["config_version"] = 3
+    cfg["config_version"] = 4
     return cfg
 
 
@@ -290,6 +314,20 @@ def _migrate_to_v3(cfg: dict[str, Any]) -> None:
         spec = cfg["modes"].get(key)
         if spec and (spec.get("prompt") or "").strip() == old_prompt:
             spec["prompt"] = DEFAULT_MODES[key]["prompt"]
+
+
+def _migrate_to_v4(cfg: dict[str, Any]) -> None:
+    """2.4: an unchanged "AI prompt" mode becomes Prompt Master (prompt, label, model, app context)."""
+    spec = cfg["modes"].get("prompt")
+    if not spec or (spec.get("prompt") or "").strip() != OLD_PROMPT_MODE:
+        return
+    new = DEFAULT_MODES["prompt"]
+    spec["prompt"] = new["prompt"]
+    if spec.get("label") == "AI prompt":
+        spec["label"] = new["label"]
+    if not spec.get("claude_model"):
+        spec["claude_model"] = new["claude_model"]
+    spec["context"] = dict(spec.get("context") or {}, app=True)
 
 
 def save_config(cfg: dict[str, Any], path: Path | None = None) -> None:

@@ -90,6 +90,7 @@ To measure it on your PC, open Settings → Models → Speed → **Run speed tes
 | **Esc** (while recording) | **Esc** | Cancel |
 | **Ctrl+Alt+Space** | **Option+Shift+Space** | Next mode |
 | **Ctrl+Alt+V** | **Control+Option+V** | Paste the last dictation again |
+| **Ctrl+Alt+P** | **Control+Option+P** | Improve the selected text with Prompt Master |
 
 While recording, you can also click the floating indicator to stop, or right-click it to cancel. It never takes focus away from the app you're typing in.
 
@@ -104,7 +105,18 @@ While recording, you can also click the floating indicator to stop, or right-cli
 | Email | Email body with greeting and closing. Auto-selected in Outlook and Thunderbird |
 | Edit selection | **Voice command**: select text, press the shortcut, say "make this more formal" or "translate to English", press again, and the selection is replaced |
 | Translate to English | Speak any language, get English |
-| AI prompt | Turns rambling into a structured prompt |
+| **Prompt Master** | Turns a rambling request into a sharp, paste-ready prompt for Claude, ChatGPT, Claude Code, Cursor, Midjourney... (see below) |
+
+## Prompt Master
+
+Inspired by the [prompt-master](https://github.com/nidhinjs/prompt-master) Claude skill. It rewrites a request into a prompt an AI tool can act on first time: it removes repetitions, fillers and self-corrections, merges scattered points, puts the goal first and the details in order, and turns vague complaints into concrete instructions. It shapes the prompt for the tool it's going to: the one you name ("pede pro Claude Code..."), or else the app you're typing in. Chat assistants get the goal plus short Context / Requirements / Output / Done when parts. Coding agents get current state, the change, files, limits and a "done when" check. Image generators get their own format. It keeps every detail you gave, never invents requirements, and asks the AI to check anything essential you left out. The prompt stays in your language, and short requests stay short.
+
+Two ways to use it:
+
+- **Dictate**: pick the Prompt Master mode (tray, Settings, or give it its own shortcut in Settings → Shortcuts), then speak your request.
+- **Improve text you already have**: select it in any app and press **Ctrl+Alt+P** (Mac: **Control+Option+P**). It's rewritten and replaced in place; if Claude fails, your text is left as it was. Settings → Shortcuts → "Improve selected text with" can use another mode instead, e.g. Clean.
+
+It uses Sonnet by default, which writes better prompts than Haiku but takes a few seconds longer. Change it under Modes → Prompt Master → Claude model. To get prompts in English whatever language you speak, add "Always write the prompt in English" to its instructions.
 
 ## How it uses your Claude subscription
 

@@ -196,6 +196,7 @@ class Engine:
             "Start/stop dictation": (c.get("hotkey_toggle"), lambda: self._on_trigger(c.get("hotkey_toggle"), None), sup),
             "Next mode": (c.get("hotkey_cycle_mode"), lambda: self._submit(self.cycle_mode), sup),
             "Paste last": (c.get("hotkey_paste_last"), lambda: self._submit(self.paste_last), sup),
+            "Improve selected text": (c.get("hotkey_improve_selection"), self.improve_selection, sup),
             "Open settings": (c.get("hotkey_settings"), lambda: self.emit("show_settings", tab="general"), sup),
         }
         for key, spec in c["modes"].items():
@@ -282,6 +283,62 @@ class Engine:
             self.notify("Nothing to paste yet")
             return
         self.inserter(text, self.cfg["output_method"], self.cfg["restore_clipboard"], False)
+
+    def improve_selection(self) -> None:
+        """Rewrite the selected text (in any app) with improve_selection_mode, Prompt Master by default."""
+        self._submit(self._improve_selection)
+
+    def _improve_mode(self) -> str:
+        modes = self.cfg["modes"]
+        for key in (self.cfg.get("improve_selection_mode"), "prompt"):
+            spec = modes.get(key) if key else None
+            if spec and spec.get("use_claude") and spec.get("kind", "dictation") == "dictation":
+                return key
+        return ""
+
+    def _improve_selection(self) -> None:
+        if self.state != IDLE:
+            self.notify("Finish the current dictation first" if self.state != LOADING
+                        else "Still loading the Whisper model...")
+            return
+        mode = self._improve_mode()
+        if not mode:
+            self.notify("Pick a mode that uses Claude for 'Improve selected text' in Settings > Shortcuts")
+            return
+        spec = self.mode_spec(mode)
+        app, title = self.ctx.foreground_app()
+        focus_token = getattr(self.ctx, "focus_token", None)
+        target = focus_token() if focus_token else None
+        text = (self.ctx.copy_selection() or "").strip()
+        if not text:
+            self.notify(f"Select some text first, then press {pretty(self.cfg.get('hotkey_improve_selection'))}")
+            return
+        self.active_mode = mode
+        self._set_state(PROCESSING, "Improving")
+        t0 = time.time()
+        info: dict[str, Any] = {}
+        final, error = "", None
+        try:
+            context = {"app": app, "window_title": title} if (spec.get("context") or {}).get("app") else None
+            final = self.run_mode(text, mode, context, info=info)
+            if not final.strip():
+                raise RuntimeError("Claude returned nothing")
+            refocus = getattr(self.ctx, "refocus", None)
+            if refocus and target:
+                refocus(target)
+            self.inserter(final, self.cfg["output_method"], self.cfg["restore_clipboard"], False)
+            self.last_text = final
+            beep("done", self.cfg.get("sounds", True))
+        except Exception as exc:  # noqa: BLE001
+            error = str(exc)
+            log.warning("Improve selection failed: %s", exc)
+            beep("error", self.cfg.get("sounds", True))
+            self.notify(f"Couldn't improve the text (it was left as it was): {exc}")
+        finally:
+            self._set_state(IDLE)
+        self._record_history(mode, {"app": app, "title": title}, text, final, np.zeros(0, np.float32),
+                             time.time() - t0, error, {"claude_seconds": info.get("claude_seconds"),
+                                                        "claude": info.get("claude")})
 
     # ------------------------------------------------------------------ recording
     def _pick_mode(self, mode_key: str | None, app: str) -> str:

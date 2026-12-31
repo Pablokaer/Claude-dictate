@@ -23,6 +23,8 @@ GLOBAL_HOTKEYS = [
     ("hotkey_cancel", "Cancel recording", "Only active while recording. Discards the audio.", True),
     ("hotkey_cycle_mode", "Switch to next mode", "Cycles through your modes; the tray shows which one is active.", True),
     ("hotkey_paste_last", "Paste last transcript", "Pastes your previous dictation again at the cursor.", True),
+    ("hotkey_improve_selection", "Improve selected text",
+     "Select text in any app, press this: it's rewritten with the mode below and replaced.", True),
     ("hotkey_settings", "Open this window", "Optional.", True),
 ]
 

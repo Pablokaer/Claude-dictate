@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.0 - Prompt Master
+- **Prompt Master mode** (replaces "AI prompt"): turns a rambling request into a sharp, paste-ready prompt.
+  It removes repetitions and self-corrections, reorganises the points (goal first), makes vague asks concrete,
+  and shapes the prompt for the target: chat assistants, coding agents (Claude Code, Cursor, Copilot...) or
+  image generators, named by you or taken from the active app. Never invents details; keeps your language.
+  Inspired by the prompt-master Claude skill. Uses Sonnet by default.
+- **Improve selected text** (Ctrl+Alt+P, Mac Control+Option+P): select text in any app and it's rewritten
+  with Prompt Master (or another mode you pick) and replaced. If Claude fails, the text is left untouched.
+- An unchanged "AI prompt" mode is upgraded automatically; a customised one is kept.
+
 ## 2.3.0 - macOS
 - **Mac version (beta)**: a menu-bar app for Apple silicon and Intel Macs, packaged as a DMG.
   - Global shortcuts and pasting through a native Quartz event tap (no root or sudo needed);

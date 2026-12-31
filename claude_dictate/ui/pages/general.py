@@ -88,6 +88,14 @@ class GeneralPage:
             r = row(s, label, hint)
             HotkeyField(r, self.cfg.get(key, ""), capture, (lambda k: lambda v: self.cfg.__setitem__(k, v))(key),
                         allow_clear=clearable).pack(side="right")
+        choices = [(k, m["label"]) for k, m in self.cfg["modes"].items()
+                   if m.get("use_claude") and m.get("kind", "dictation") == "dictation"]
+        if choices:
+            r = row(s, "Improve selected text with", "Prompt Master reorganises and sharpens a prompt; "
+                    "Clean only fixes the writing.")
+            current = self.cfg.get("improve_selection_mode") or "prompt"
+            self.combo(r, choices, current if current in dict(choices) else choices[0][0],
+                       lambda v: self.cfg.__setitem__("improve_selection_mode", v), width=26)
         self.check(s, "suppress_hotkey", "Don't pass my shortcuts on to the app in front")
         ttk.Label(s, text="Stops the shortcut from also reaching the app you're typing in (a stray space, "
                           "autocomplete, or a keyboard layout switch).",
