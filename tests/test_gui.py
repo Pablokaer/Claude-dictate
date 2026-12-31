@@ -6,9 +6,21 @@ import pytest
 tk = pytest.importorskip("tkinter")
 
 
-@pytest.mark.skipif(not os.environ.get("DISPLAY") and sys.platform not in ("win32", "darwin"),
-                    reason="needs a display (run under xvfb-run)")
-def _window(tmp_path, monkeypatch):
+needs_display = pytest.mark.skipif(not os.environ.get("DISPLAY") and sys.platform not in ("win32", "darwin"),
+                                   reason="needs a display (run under xvfb-run)")
+
+
+@pytest.fixture(scope="module")
+def tk_root():
+    """One Tk for all GUI tests: a second Tk() in the same process sometimes fails to find tk.tcl
+    on GitHub's Windows Python 3.13."""
+    root = tk.Tk()
+    root.withdraw()
+    yield root
+    root.destroy()
+
+
+def _window(tmp_path, monkeypatch, root):
     monkeypatch.setenv("CLAUDE_DICTATE_HOME", str(tmp_path))
     from claude_dictate import config as config_mod
     from claude_dictate.engine import Engine
@@ -20,8 +32,7 @@ def _window(tmp_path, monkeypatch):
         pass
 
     app = App()
-    app.root = tk.Tk()
-    app.root.withdraw()
+    app.root = root
     app.palette = apply_theme(app.root, "dark")
     app.model_status = "ready"
     app.settings = None
@@ -35,10 +46,11 @@ def _window(tmp_path, monkeypatch):
     return app, config_mod
 
 
-def test_settings_window_builds_every_page(tmp_path, monkeypatch):
+@needs_display
+def test_settings_window_builds_every_page(tmp_path, monkeypatch, tk_root):
     from claude_dictate.ui.settings import PAGES, SettingsWindow
 
-    app, config_mod = _window(tmp_path, monkeypatch)
+    app, config_mod = _window(tmp_path, monkeypatch, tk_root)
     sw = SettingsWindow(app, "general")
     for key, *_ in PAGES:
         sw.show(key)
@@ -59,15 +71,13 @@ def test_settings_window_builds_every_page(tmp_path, monkeypatch):
     monkeypatch.setattr("tkinter.messagebox.showerror", lambda *a, **k: None)
     assert not sw.save()
     sw.destroy()
-    app.root.destroy()
 
 
-@pytest.mark.skipif(not os.environ.get("DISPLAY") and sys.platform not in ("win32", "darwin"),
-                    reason="needs a display (run under xvfb-run)")
-def test_four_pages_old_names_and_advanced_options(tmp_path, monkeypatch):
+@needs_display
+def test_four_pages_old_names_and_advanced_options(tmp_path, monkeypatch, tk_root):
     from claude_dictate.ui.settings import PAGES, SettingsWindow
 
-    app, _ = _window(tmp_path, monkeypatch)
+    app, _ = _window(tmp_path, monkeypatch, tk_root)
     assert [k for k, *_ in PAGES] == ["home", "modes", "history", "settings"]
     sw = SettingsWindow(app, "general")  # names from before 2.5 still work
     assert sw.current == "home"
@@ -102,7 +112,6 @@ def test_four_pages_old_names_and_advanced_options(tmp_path, monkeypatch):
     sw.on_mode_changed("prompt")
     assert sw.home_mode_var.get() == "prompt"
     sw.destroy()
-    app.root.destroy()
 
 
 def test_claude_summary_line():
