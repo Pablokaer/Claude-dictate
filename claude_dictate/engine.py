@@ -197,7 +197,7 @@ class Engine:
             "Next mode": (c.get("hotkey_cycle_mode"), lambda: self._submit(self.cycle_mode), sup),
             "Paste last": (c.get("hotkey_paste_last"), lambda: self._submit(self.paste_last), sup),
             "Improve selected text": (c.get("hotkey_improve_selection"), self.improve_selection, sup),
-            "Open settings": (c.get("hotkey_settings"), lambda: self.emit("show_settings", tab="general"), sup),
+            "Open settings": (c.get("hotkey_settings"), lambda: self.emit("show_settings", tab="home"), sup),
         }
         for key, spec in c["modes"].items():
             hk = spec.get("hotkey")
@@ -303,7 +303,7 @@ class Engine:
             return
         mode = self._improve_mode()
         if not mode:
-            self.notify("Pick a mode that uses Claude for 'Improve selected text' in Settings > Shortcuts")
+            self.notify("Pick a mode that uses Claude for 'Improve selected text' in Settings")
             return
         spec = self.mode_spec(mode)
         app, title = self.ctx.foreground_app()

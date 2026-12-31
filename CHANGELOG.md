@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.5.0 - A simpler window
+- 4 pages instead of 9: **Home**, Modes, History and Settings. Nothing was removed.
+  - **Home** opens first: status (ready, Whisper model, Claude login), mode picker, your shortcuts, the last 5
+    dictations with Copy, and Transcribe a file / Test microphone.
+  - **Settings** is one page (shortcuts, pasting and sounds, microphone, vocabulary, speech and Claude). Rarely
+    needed options sit under **Show advanced options** (remembered while the app runs).
+  - **Transcribe a file** opens its own window from History or Home. About's speed numbers and files moved to
+    the advanced options.
+- Tray menu: Start / stop, Mode, Open Claude Dictate, Copy last dictation, Quit.
+- Removed the "Add to Start menu / Desktop" buttons: the installer creates the shortcuts and the app keeps them
+  up to date.
+
 ## 2.4.0 - Prompt Master
 - **Prompt Master mode** (replaces "AI prompt"): turns a rambling request into a sharp, paste-ready prompt.
   It removes repetitions and self-corrections, reorganises the points (goal first), makes vague asks concrete,

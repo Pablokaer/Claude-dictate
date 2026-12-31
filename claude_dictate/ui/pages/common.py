@@ -7,16 +7,15 @@ from typing import Any
 from ... import config as config_mod
 
 PAGES = [
-    ("general", "General", "How Claude Dictate looks, sounds and pastes"),
-    ("shortcuts", "Shortcuts", "Keyboard shortcuts and how recording starts and stops"),
+    ("home", "Home", "Status, mode and your latest dictations"),
     ("modes", "Modes", "What happens to your words after you speak, like superwhisper modes"),
-    ("models", "Models", "Local speech recognition (Whisper) and Claude"),
-    ("vocabulary", "Vocabulary", "Words to spell exactly, and automatic replacements"),
-    ("audio", "Microphone", "Input device and recording limits"),
-    ("history", "History", "Everything you dictated, with copy and re-process"),
-    ("file", "Transcribe file", "Turn an audio or video file into text"),
-    ("about", "About", "Status, files and help"),
+    ("history", "History", "Everything you dictated, and audio files to transcribe"),
+    ("settings", "Settings", "Shortcuts, pasting, microphone, vocabulary and models"),
 ]
+
+# Page names used before 2.5 (tray, other code, saved links) -> where that content lives now.
+TAB_ALIASES = {"general": "home", "about": "home", "shortcuts": "settings", "models": "settings",
+               "audio": "settings", "microphone": "settings", "vocabulary": "settings", "file": "history"}
 
 GLOBAL_HOTKEYS = [
     ("hotkey_toggle", "Start / stop dictation", "Press to start; press again to transcribe and paste.", False),

@@ -149,7 +149,7 @@ class History:
 
 
 def speed_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Median wait after stopping, overall and per Claude mode, for the About page."""
+    """Median wait after stopping, overall and per Claude mode, for Settings > Advanced."""
     import statistics
 
     waits = [r["process_seconds"] for r in rows if r.get("process_seconds") and not r.get("error")]

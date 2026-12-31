@@ -36,16 +36,21 @@ class Tray:
                     checked=(lambda k: lambda _i: eng.cfg["mode"] == k)(key), radio=True,
                 )
 
+        def copy_last(*_):  # the tray takes the focus, so copy rather than paste
+            from ..paster import copy_to_clipboard
+
+            if eng.last_text:
+                copy_to_clipboard(eng.last_text)
+                app.post("notify", message="Last dictation copied")
+            else:
+                app.post("notify", message="Nothing dictated yet")
+
         return pystray.Menu(
-            pystray.MenuItem(lambda _i: f"Claude Dictate - {self.state}", None, enabled=False),
             pystray.MenuItem(lambda _i: f"Start / stop  ({pretty(eng.cfg['hotkey_toggle'])})",
                              lambda *_: eng.toggle()),
             pystray.MenuItem("Mode", pystray.Menu(lambda: mode_items())),
-            pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Settings...", lambda *_: app.post("show_settings", tab="general"), default=True),
-            pystray.MenuItem("Shortcuts...", lambda *_: app.post("show_settings", tab="shortcuts")),
-            pystray.MenuItem("History...", lambda *_: app.post("show_settings", tab="history")),
-            pystray.MenuItem("Transcribe a file...", lambda *_: app.post("show_settings", tab="file")),
+            pystray.MenuItem("Open Claude Dictate", lambda *_: app.post("show_settings", tab="home"), default=True),
+            pystray.MenuItem("Copy last dictation", copy_last),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", lambda *_: app.post("quit")),
         )

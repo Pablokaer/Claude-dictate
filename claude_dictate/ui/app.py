@@ -64,7 +64,7 @@ class GuiApp:
         self.tray = Tray(self)
         self.server = None
         try:
-            self.server = InstanceServer(lambda: self.post("show_settings", tab="general"),
+            self.server = InstanceServer(lambda: self.post("show_settings", tab="home"),
                                          lambda: self.post("quit"), self.is_alive)
         except OSError:
             log.warning("Single-instance port busy")
@@ -76,7 +76,7 @@ class GuiApp:
 
         macos.make_accessory_app()
         try:
-            self.root.createcommand("::tk::mac::ReopenApplication", lambda *_: self.post("show_settings", tab="general"))
+            self.root.createcommand("::tk::mac::ReopenApplication", lambda *_: self.post("show_settings", tab="home"))
             self.root.createcommand("::tk::mac::Quit", lambda *_: self.post("quit"))
         except tk.TclError:
             pass
@@ -135,18 +135,18 @@ class GuiApp:
         elif event == "set_mode":
             self.engine.set_mode(data["mode"])
         elif event == "history_added":
-            if self.settings and self.settings.current == "history":
-                self.settings.refresh_history()
+            if self.settings:
+                self.settings.on_history_added()
         elif event == "model_status":
             self.model_status = data["text"]
             if self.settings:
                 self.settings.on_model_status(data["text"])
         elif event == "show_settings":
-            self.open_settings(data.get("tab", "general"))
+            self.open_settings(data.get("tab", "home"))
         elif event == "quit":
             self.quit()
 
-    def open_settings(self, tab: str = "general") -> None:
+    def open_settings(self, tab: str = "home") -> None:
         from .settings import SettingsWindow
 
         if sys.platform == "darwin":  # an accessory app has to bring itself forward
@@ -207,5 +207,5 @@ class GuiApp:
         self.engine.start()
         self.root.after(30, self._pump)
         if self.first_run:
-            self.root.after(400, lambda: self.open_settings("general"))
+            self.root.after(400, lambda: self.open_settings("home"))
         self.root.mainloop()

@@ -129,7 +129,7 @@ def find_claude(configured: str | None = None) -> str:
             return candidate
     raise ClaudeError(
         "Claude Code CLI not found. Install it (https://claude.com/claude-code) and run `claude` once "
-        "to log in with your Claude account, or set its path in Settings > Models."
+        "to log in with your Claude account, or set its path in Settings > Show advanced options."
     )
 
 

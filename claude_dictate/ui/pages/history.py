@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from ...paster import copy_to_clipboard
 from ..theme import style_text
-from ..widgets import row, section
+from ..widgets import ScrollableFrame, row, section
 
 log = logging.getLogger(__name__)
 
@@ -45,11 +45,12 @@ class HistoryPage:
         top = ttk.Frame(page)
         top.pack(fill="x")
         self.hist_search = tk.StringVar()
-        ent = ttk.Entry(top, textvariable=self.hist_search, width=40)
+        ent = ttk.Entry(top, textvariable=self.hist_search, width=32)
         ent.pack(side="left")
         ent.bind("<Return>", lambda e: self.refresh_history())
         ttk.Button(top, text="Search", command=self.refresh_history).pack(side="left", padx=6)
         ttk.Button(top, text="Clear history", style="Danger.TButton", command=self._hist_clear).pack(side="right")
+        ttk.Button(top, text="Transcribe a file...", command=self.open_file_dialog, width=18).pack(side="right", padx=8)
 
         opts = ttk.Frame(page)
         opts.pack(fill="x", pady=(8, 6))
@@ -151,8 +152,27 @@ class HistoryPage:
                                self.refresh_history()))
 
     # ================================================================== File transcription
-    def _build_file(self):
-        page, b = self._scroll_page()
+    def open_file_dialog(self) -> None:
+        """A separate window for transcribing an audio or video file (opened from History or Home)."""
+        win = getattr(self, "file_win", None)
+        if win is not None and win.winfo_exists():
+            win.deiconify()
+            win.lift()
+            return
+        win = tk.Toplevel(self.win)
+        win.title("Claude Dictate - Transcribe a file")
+        win.geometry("820x640")
+        win.configure(background=self.p["bg"])
+        win.transient(self.win)
+        self.file_win = win
+        sf = ScrollableFrame(win)
+        sf.set_bg(self.p["bg"])
+        sf.pack(fill="both", expand=True)
+        self._file_sections(sf.body)
+        win.lift()
+        win.focus_force()
+
+    def _file_sections(self, b) -> None:
         s = section(b, "Audio or video file", "MP3, WAV, M4A, OGG, FLAC, MP4, MKV, MOV, WEBM... Transcribed locally "
                     "with Whisper, then optionally formatted by a mode.")
         r = ttk.Frame(s, style="Card.TFrame")
@@ -179,10 +199,9 @@ class HistoryPage:
         ttk.Button(acts, text="Copy", command=lambda: (copy_to_clipboard(self.file_out.get("1.0", "end").strip()),
                                                        self.set_status("Copied to clipboard"))).pack(side="left")
         ttk.Button(acts, text="Save as .txt", style="Ghost.TButton", command=self._file_save).pack(side="left", padx=8)
-        return page
 
     def _file_browse(self) -> None:
-        path = filedialog.askopenfilename(parent=self.win, title="Choose an audio or video file", filetypes=[
+        path = filedialog.askopenfilename(parent=self.file_win, title="Choose an audio or video file", filetypes=[
             ("Audio / video", "*.mp3 *.wav *.m4a *.ogg *.opus *.flac *.aac *.wma *.mp4 *.mkv *.mov *.webm *.avi"),
             ("All files", "*.*")])
         if path:
@@ -225,7 +244,7 @@ class HistoryPage:
     def _file_save(self) -> None:
         src = self.file_var.get().strip()
         initial = os.path.splitext(os.path.basename(src))[0] + ".txt" if src else "transcript.txt"
-        path = filedialog.asksaveasfilename(parent=self.win, defaultextension=".txt", initialfile=initial,
+        path = filedialog.asksaveasfilename(parent=self.file_win, defaultextension=".txt", initialfile=initial,
                                             filetypes=[("Text", "*.txt")])
         if path:
             with open(path, "w", encoding="utf-8") as fh:

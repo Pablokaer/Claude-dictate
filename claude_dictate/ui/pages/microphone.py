@@ -1,4 +1,4 @@
-"""Microphone page."""
+"""Settings page sections: microphone and recording limits."""
 
 from __future__ import annotations
 
@@ -15,17 +15,16 @@ class MicrophonePage:
     """Mixin for SettingsWindow."""
 
     # ================================================================== Microphone
-    def _build_audio(self):
-        page, b = self._scroll_page()
-        s = section(b, "Input device")
-        r = row(s, "Microphone")
+    def _sec_microphone(self, b) -> None:
+        s = section(b, "Microphone", "Test: speak for 5 seconds. The bar shows your level; the text shows what "
+                    "Whisper heard.")
+        self.mic_section = s
+        r = row(s, "Input device")
         self.mic_combo = ttk.Combobox(r, state="readonly", width=46)
         self.mic_combo.pack(side="left", padx=(0, 6))
         self.mic_combo.bind("<<ComboboxSelected>>", lambda e: self._on_mic())
         ttk.Button(r, text="Refresh", style="Ghost.TButton", command=self._load_mics).pack(side="left")
         self._load_mics()
-
-        s = section(b, "Test", "Speak for 5 seconds. The bar shows your level; the text shows what Whisper heard.")
         self.level_bar = ttk.Progressbar(s, maximum=100, length=520)
         self.level_bar.pack(anchor="w", pady=(4, 6))
         self.mic_out = ttk.Label(s, text="", style="Card.TLabel", wraplength=620, justify="left")
@@ -33,7 +32,8 @@ class MicrophonePage:
         self.mic_btn.pack(anchor="w")
         self.mic_out.pack(anchor="w", pady=(8, 0))
 
-        s = section(b, "Limits")
+    def _sec_microphone_advanced(self, a) -> None:
+        s = section(a, "Recording limits")
         r = row(s, "Maximum recording length (seconds)", "Recording stops and pastes automatically after this.")
         self.spin(r, "max_record_seconds", 10, 3600, 10)
         r = row(s, "Ignore recordings shorter than (seconds)", "Avoids pasting accidental taps.")
@@ -44,7 +44,6 @@ class MicrophonePage:
         r = row(s, "Silence level", "Input below this level counts as silence. Raise it in a noisy room; "
                 "lower it if a quiet voice gets cut off. The test above shows your level.")
         self.spin(r, "silence_threshold", 0.001, 0.2, 0.002, conv=float)
-        return page
 
     def _load_mics(self) -> None:
         try:

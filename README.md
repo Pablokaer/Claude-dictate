@@ -43,29 +43,28 @@ Click the icon to open Claude Dictate. It lives in the tray (microphone icon, bo
 
 1. Open the DMG and drag **Claude Dictate** to **Applications**.
 2. Open it. The app isn't notarized by Apple (that needs a paid developer account), so the first time macOS refuses: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. Or, in Terminal: `xattr -dr com.apple.quarantine "/Applications/Claude Dictate.app"`.
-3. Allow it in **System Settings → Privacy & Security → Accessibility** (for the shortcut and pasting) and allow the **Microphone** when asked. Settings → General shows whether both are on.
+3. Allow it in **System Settings → Privacy & Security → Accessibility** (for the shortcut and pasting) and allow the **Microphone** when asked. Settings → Pasting and sounds shows whether both are on.
 
 It lives in the menu bar (no Dock icon). Open it again from Applications or Launchpad to show its window.
 
 ![Claude Dictate on macOS: Settings window and the menu-bar icon](docs/screenshots/macos-settings.png)
 
-The default shortcut is **Option+Space** because macOS uses Ctrl+Space to switch keyboard languages. Whisper runs on the CPU (CTranslate2 has no Apple GPU support); if it feels slow, pick the Base model in Settings → Models. After installing a new version, turn its Accessibility switch off and on again (macOS ties the permission to each build).
+The default shortcut is **Option+Space** because macOS uses Ctrl+Space to switch keyboard languages. Whisper runs on the CPU (CTranslate2 has no Apple GPU support); if it feels slow, pick the Base model in Settings → Speech and Claude. After installing a new version, turn its Accessibility switch off and on again (macOS ties the permission to each build).
 
-## The Settings window
+## The window
 
-Open it from the Start menu, by left-clicking the tray icon, or from the tray menu.
+Open it from the Start menu, by left-clicking the tray icon, or with **Open Claude Dictate** in the tray menu. It has four pages:
 
 | Page | What you can do |
 |---|---|
-| **General** | Recording indicator (on/off, top/bottom), sounds, notifications, dark/light theme, paste vs. type, clipboard restore, trailing space, auto-switching modes by app, start with Windows, Start menu/Desktop shortcuts |
-| **Shortcuts** | Change every shortcut by pressing the keys (Change → press keys). Recording behaviour: **Toggle**, **Push-to-talk** (hold) or **Hybrid** (tap = toggle, hold = push-to-talk). A shortcut per mode. Option to stop shortcuts reaching the app in front |
+| **Home** (opens first) | Status (ready / recording, Whisper model, Claude login), pick the mode, your main shortcuts, your last 5 dictations with **Copy**, plus **Transcribe a file** and **Test microphone** |
 | **Modes** | Add, copy, delete, reorder and set the default mode. Per mode: name, type (dictation or voice command), Claude instructions, Claude model, language, Whisper translate-to-English, its own shortcut, apps that switch to it automatically, context (app, selected text, clipboard), press Enter after pasting, and a **Try it** box |
-| **Models** | Whisper model (**Auto** = Large v3 Turbo on an NVIDIA GPU, Small on CPU), language, CPU/GPU, precision, beam size, silence skipping, transcribe-while-speaking, batched mode for long audio, **Install GPU libraries**. Claude: CLI path, default model, timeout, subscription-only, fallback. **Speed**: pre-warm Claude, safe mode, Smart Clean length, **Run speed test** |
-| **Vocabulary** | Words to spell exactly (Whisper hint + Claude instruction), **Suggest from my history** (technical terms, names, words Claude had to fix), and replacements (e.g. "cloud code" → "Claude Code") |
-| **Microphone** | Pick the input device, a 5-second test that shows your voice vs background level, max/min recording length, auto-stop after silence, silence level |
-| **History** | Every dictation, searchable, with how long you waited and where the time went (Whisper / Claude / paste). Final vs. raw text, copy, delete, re-process with another mode |
-| **Transcribe file** | MP3/WAV/M4A/MP4/MKV... transcribed locally, live progress, optional mode formatting, copy or save as .txt |
-| **About** | Status, **Speed** (last dictation broken down, typical wait per path), data/config/log files, Claude login check, quick help |
+| **History** | Every dictation, searchable, with how long you waited and where the time went (Whisper / Claude / paste). Final vs. raw text, copy, delete, re-process with another mode. **Transcribe a file...** opens a window for MP3/WAV/M4A/MP4/MKV... files: transcribed locally with live progress, optional mode formatting, copy or save as .txt |
+| **Settings** | One page: **Shortcuts** (change any shortcut by pressing the keys; Toggle, Push-to-talk or Hybrid; a shortcut per mode), **Pasting and sounds** (paste or type, clipboard restore, trailing space, auto-switching modes by app, recording indicator, sounds, notifications, theme, start at login), **Microphone** (device and a 5-second test), **Vocabulary** (words to spell exactly, suggestions from your history, replacements), **Speech and Claude** (Whisper model, language, Claude model, login check) |
+
+**Show advanced options**, at the bottom of Settings, reveals the rest: Whisper processor, precision, beam size, silence skipping, transcribe-while-speaking, batched mode, **Install GPU libraries**; Claude CLI path, timeout, subscription-only, fallback, extra CLI arguments; **Speed** (pre-warm, safe mode, Smart Clean length, **Run speed test**); push-to-talk timing; recording limits; your speed numbers; and the data, settings and log files.
+
+The tray menu has just **Start / stop**, **Mode**, **Open Claude Dictate**, **Copy last dictation** and **Quit**.
 
 ## Speed
 
@@ -80,7 +79,7 @@ In 2.1 the text appeared about **4 s** after you stopped speaking (median of 22 
 | **Large v3 Turbo on GPU** | With an NVIDIA card, *Auto* uses Whisper Large v3 Turbo, which is much better with English technical terms spoken in Portuguese. Live transcription hides its extra cost. |
 | **Long recordings** | Batched Whisper for audio over 60 s, fewer retries on noise, and auto-stop after 30 s of silence. |
 
-To measure it on your PC, open Settings → Models → Speed → **Run speed test**, or run `python -m claude_dictate --benchmark`. Every dictation logs a line like `Timing: 1.21s after stop = whisper 0.31s + claude 0.84s (pre-warmed) + paste 0.03s`, and History shows the same breakdown.
+To measure it on your PC, open Settings → Show advanced options → Speed → **Run speed test**, or run `python -m claude_dictate --benchmark`. Every dictation logs a line like `Timing: 1.21s after stop = whisper 0.31s + claude 0.84s (pre-warmed) + paste 0.03s`, and History shows the same breakdown.
 
 ## Default shortcuts
 
@@ -113,7 +112,7 @@ Inspired by the [prompt-master](https://github.com/nidhinjs/prompt-master) Claud
 
 Two ways to use it:
 
-- **Dictate**: pick the Prompt Master mode (tray, Settings, or give it its own shortcut in Settings → Shortcuts), then speak your request.
+- **Dictate**: pick the Prompt Master mode (Home, the tray, or give it its own shortcut in Settings → Mode shortcuts), then speak your request.
 - **Improve text you already have**: select it in any app and press **Ctrl+Alt+P** (Mac: **Control+Option+P**). It's rewritten and replaced in place; if Claude fails, your text is left as it was. Settings → Shortcuts → "Improve selected text with" can use another mode instead, e.g. Clean.
 
 It uses Sonnet by default, which writes better prompts than Haiku but takes a few seconds longer. Change it under Modes → Prompt Master → Claude model. To get prompts in English whatever language you speak, add "Always write the prompt in English" to its instructions.
@@ -130,15 +129,15 @@ Windows: `%APPDATA%\ClaudeDictate\`. Mac: `~/Library/Application Support/ClaudeD
 
 ## Troubleshooting
 
-- **`cublas64_12.dll` / cuDNN errors**: Models → *Install GPU libraries*, then restart. Until then the app falls back to CPU automatically.
+- **`cublas64_12.dll` / cuDNN errors**: Settings → Show advanced options → *Install GPU libraries*, then restart. Until then the app falls back to CPU automatically.
 - **Shortcut does nothing in some apps**: Windows blocks key events to apps running as Administrator. Run Claude Dictate as admin too, or avoid elevated targets.
-- **A shortcut conflicts with another app**: Shortcuts → Change. Saving warns you about duplicates, and the Shortcuts page lists any shortcut Windows refused.
-- **"Claude CLI exited with 1 … not logged in"**: run `claude` in a terminal and log in, then Models → *Check Claude login*.
+- **A shortcut conflicts with another app**: Settings → Shortcuts → Change. Saving warns you about duplicates, and Settings lists any shortcut Windows refused.
+- **"Claude CLI exited with 1 … not logged in"**: run `claude` in a terminal and log in, then Settings → *Check Claude login* (Home shows the login status too).
 - **Slow**: use Whisper `base`/`small` on CPU, `large-v3-turbo` on GPU, and Claude `haiku`.
-- **Mac: the shortcut does nothing**: allow Claude Dictate under System Settings → Privacy & Security → Accessibility (after an update, switch it off and on). Settings → General shows the status.
+- **Mac: the shortcut does nothing**: allow Claude Dictate under System Settings → Privacy & Security → Accessibility (after an update, switch it off and on). Settings → Pasting and sounds shows the status.
 - **Mac: "Claude Code CLI not found"**: install it with `curl -fsSL https://claude.ai/install.sh | bash`, run `claude` once to log in, and restart Claude Dictate. It also looks in Homebrew and your shell's PATH.
 - **Check an install**: `--self-test` (below) lists every part and whether it loads.
-- Logs: About → Log file.
+- Logs: Settings → Show advanced options → Files → Log file.
 
 ## Command line
 

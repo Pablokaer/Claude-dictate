@@ -15,8 +15,7 @@ class VocabularyPage:
     """Mixin for SettingsWindow."""
 
     # ================================================================== Vocabulary
-    def _build_vocabulary(self):
-        page, b = self._scroll_page()
+    def _sec_vocabulary(self, b) -> None:
         s = section(b, "Vocabulary", "Names, brands and jargon, one per line. Whisper gets them as a hint, and "
                     "Claude is told to spell them exactly.")
         self.vocab_text = self.text_box(s, 8, "\n".join(self.cfg.get("vocabulary") or []))
@@ -61,7 +60,6 @@ class VocabularyPage:
 
         ttk.Button(add, text="Add", command=add_rule).pack(side="left", padx=8)
         ttk.Button(add, text="Remove selected", style="Ghost.TButton", command=remove_rule).pack(side="left")
-        return page
 
     def _suggest_vocab(self) -> None:
         from ...vocab import suggest

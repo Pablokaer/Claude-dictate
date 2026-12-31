@@ -1,6 +1,8 @@
-"""Settings window: every shortcut, mode, model and option, plus history and file transcription.
+"""The Claude Dictate window: Home, Modes, History and Settings.
 
-The window itself (navigation, helpers, save/close) lives here; each page is a mixin in ui/pages/.
+The window itself (navigation, helpers, save/close) lives here; each page or Settings section is a
+mixin in ui/pages/. Settings shows the everyday options; rarely needed ones sit under
+"Show advanced options".
 """
 
 from __future__ import annotations
@@ -20,9 +22,10 @@ from .. import config as config_mod
 from .. import shortcuts
 from ..hotkeys import normalize, pretty
 from .pages.about import AboutPage
-from .pages.common import GLOBAL_HOTKEYS, PAGES
+from .pages.common import GLOBAL_HOTKEYS, PAGES, TAB_ALIASES
 from .pages.general import GeneralPage
 from .pages.history import HistoryPage
+from .pages.home import HomePage
 from .pages.microphone import MicrophonePage
 from .pages.models import ModelsPage
 from .pages.modes import ModesPage
@@ -33,8 +36,9 @@ from .widgets import ScrollableFrame
 log = logging.getLogger(__name__)
 
 
-class SettingsWindow(GeneralPage, ModesPage, ModelsPage, VocabularyPage, MicrophonePage, HistoryPage, AboutPage):
-    def __init__(self, app, tab: str = "general"):
+class SettingsWindow(HomePage, GeneralPage, ModesPage, ModelsPage, VocabularyPage, MicrophonePage, HistoryPage,
+                     AboutPage):
+    def __init__(self, app, tab: str = "home"):
         self.app = app
         self.engine = app.engine
         self.p = app.palette
@@ -45,7 +49,7 @@ class SettingsWindow(GeneralPage, ModesPage, ModelsPage, VocabularyPage, Microph
         self.mode_key: str | None = None
 
         self.win = tk.Toplevel(app.root)
-        self.win.title("Claude Dictate - Settings")
+        self.win.title("Claude Dictate")
         if sys.platform == "darwin":  # larger type on macOS (see theme.FONT_SCALE)
             self.win.geometry("1180x800")
             self.win.minsize(1000, 660)
@@ -70,7 +74,7 @@ class SettingsWindow(GeneralPage, ModesPage, ModelsPage, VocabularyPage, Microph
                   compound="left").pack(anchor="w", padx=16, pady=(20, 0))
         self.side_status = ttk.Label(side, text="", style="SideMuted.TLabel")
         self.side_status.pack(anchor="w", padx=24, pady=(2, 16))
-        self.nav_var = tk.StringVar(value=tab)
+        self.nav_var = tk.StringVar(value=TAB_ALIASES.get(tab, tab))
         for key, label, _ in PAGES:
             ttk.Radiobutton(side, text=label, value=key, variable=self.nav_var, style="Nav.TRadiobutton",
                             command=lambda k=key: self.show(k)).pack(fill="x", padx=10, pady=1)
@@ -101,6 +105,10 @@ class SettingsWindow(GeneralPage, ModesPage, ModelsPage, VocabularyPage, Microph
 
     # ================================================================== infrastructure
     def show(self, key: str) -> None:
+        open_file = key == "file"
+        key = TAB_ALIASES.get(key, key)
+        if key not in {k for k, _, _ in PAGES}:
+            key = "home"
         if self.current == "modes":
             self._commit_mode_form()
         self.nav_var.set(key)
@@ -110,7 +118,10 @@ class SettingsWindow(GeneralPage, ModesPage, ModelsPage, VocabularyPage, Microph
                 self.sub_lbl.configure(text=sub)
         if self.current and self.current in self.pages:
             self.pages[self.current].pack_forget()
-        if key == "shortcuts" and key in self.pages:  # mode hotkeys may have changed in Modes
+        if key == "settings" and key in self.pages and self._settings_sig != self._modes_sig():
+            self._commit_vocab()  # modes were renamed or added: rebuild the mode shortcut list
+            self.pages.pop(key).destroy()
+        if key == "home" and key in self.pages:  # shortcuts and modes may have changed meanwhile
             self.pages.pop(key).destroy()
         if key not in self.pages:
             self.pages[key] = getattr(self, f"_build_{key}")()
@@ -118,6 +129,56 @@ class SettingsWindow(GeneralPage, ModesPage, ModelsPage, VocabularyPage, Microph
         self.current = key
         if key == "history":
             self.refresh_history()
+            if open_file:
+                self.open_file_dialog()
+
+    # ================================================================== Settings page
+    def _modes_sig(self) -> str:
+        return json.dumps([(k, m.get("label"), m.get("hotkey"), m.get("use_claude"), m.get("kind"))
+                           for k, m in self.cfg["modes"].items()])
+
+    def _build_settings(self):
+        page, b = self._scroll_page()
+        self.settings_scroll = page
+        self._settings_sig = self._modes_sig()
+        self._sec_shortcuts(b)
+        self._sec_pasting(b)
+        self._sec_microphone(b)
+        self._sec_vocabulary(b)
+        self._sec_models(b)
+        show = tk.BooleanVar(value=bool(getattr(self.app, "show_advanced", False)))
+        self.vars["show_advanced"] = show
+        ttk.Checkbutton(b, text="Show advanced options", variable=show, style="Plain.TCheckbutton",
+                        command=lambda: self._toggle_advanced(show.get())).pack(anchor="w", pady=(4, 8))
+        self.advanced = ttk.Frame(b)
+        self._sec_models_advanced(self.advanced)
+        self._sec_shortcuts_advanced(self.advanced)
+        self._sec_microphone_advanced(self.advanced)
+        self._sec_diagnostics(self.advanced)
+        if show.get():
+            self.advanced.pack(fill="x")
+        return page
+
+    def _toggle_advanced(self, on: bool) -> None:
+        self.app.show_advanced = on  # remembered while the app runs
+        if on:
+            self.advanced.pack(fill="x")
+        else:
+            self.advanced.pack_forget()
+
+    def _scroll_to(self, widget) -> None:
+        sf = getattr(self, "settings_scroll", None)
+        if sf is None or not widget.winfo_exists():
+            return
+        self.win.update_idletasks()
+        height = max(1, sf.body.winfo_height())
+        sf.canvas.yview_moveto(max(0.0, (widget.winfo_rooty() - sf.body.winfo_rooty() - 12) / height))
+
+    def test_microphone(self) -> None:
+        """From Home: open Settings at the Microphone section and start the 5-second test."""
+        self.show("settings")
+        self._scroll_to(self.mic_section)
+        self._test_mic()
 
     @staticmethod
     def app_font() -> str:
@@ -193,12 +254,23 @@ class SettingsWindow(GeneralPage, ModesPage, ModelsPage, VocabularyPage, Microph
             return
         e = self.engine
         self.side_status.configure(text=f"{e.state.capitalize()}  ·  {e.mode_spec()['label']}")
+        self.home_on_state()
 
     def on_mode_changed(self, mode: str) -> None:
         self.cfg["mode"] = mode
         self.update_engine_state()
+        self.home_on_mode(mode)
         if self.current == "modes":
             self._refresh_mode_list()
+
+    def on_model_status(self, text: str) -> None:
+        ModelsPage.on_model_status(self, text)
+        self.home_on_model_status(text)
+
+    def on_history_added(self) -> None:
+        if self.current == "history":
+            self.refresh_history()
+        self.home_on_history()
 
     # ================================================================== save / close
     def _collect(self) -> dict[str, Any] | None:

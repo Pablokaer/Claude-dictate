@@ -3,7 +3,7 @@
     python -m claude_dictate --benchmark                 Claude paths (9 short Haiku requests)
     python -m claude_dictate --benchmark-audio FILE      Whisper: whole file vs live chunks
 
-Also available as "Run speed test" in Settings > About.
+Also available as "Run speed test" in Settings > Show advanced options > Speed.
 """
 
 from __future__ import annotations
